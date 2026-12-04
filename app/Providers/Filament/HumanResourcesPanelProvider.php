@@ -3,7 +3,6 @@
 namespace App\Providers\Filament;
 
 use App\Filament\FarzadTheme;
-use App\Filament\HumanResources\Resources\Employees\EmployeeResource;
 use App\Filament\LocalAvatarProvider;
 use App\Filament\Maintenance\Resources\Section\SectionResource;
 use App\Filament\Maintenance\Resources\Shift\ShiftResource;
@@ -78,7 +77,8 @@ class HumanResourcesPanelProvider extends PanelProvider
 
             ->font('Vazir', url: fn (): string => asset('fonts/vazir/vazir.css'), provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament-admin.css')
-            ->resources([EmployeeResource::class, SectionResource::class, ShiftResource::class, UserShiftResource::class])
+            ->discoverResources(in: app_path('Filament/HumanResources/Resources'), for: 'App\Filament\HumanResources\Resources')
+            ->resources([SectionResource::class, ShiftResource::class, UserShiftResource::class])
             ->pages([
                 Dashboard::class,
             ])

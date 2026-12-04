@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'group' => 'Attendance',
+    'device' => 'Attendance device',
+    'devices' => 'Attendance devices',
+    'device_code' => 'Device code',
+    'device_name' => 'Device name',
+    'timezone' => 'Device timezone',
+    'active' => 'Active',
+    'mapping' => 'Employee mapping',
+    'mappings' => 'Device employee mappings',
+    'employee' => 'Employee',
+    'personnel_number' => 'Personnel number',
+    'external_employee_id' => 'Device employee ID',
+    'event' => 'Attendance event',
+    'events' => 'Attendance events',
+    'occurred_local' => 'Event time at device',
+    'direction' => 'Direction',
+    'directions' => ['in' => 'In', 'out' => 'Out', 'unknown' => 'Unknown'],
+    'source_event_id' => 'Source event ID',
+    'no_events' => 'No attendance events recorded',
+    'integration_pending' => 'This area is ready for a future device integration.',
+    'inactive_source' => 'The device or employee mapping is inactive.',
+    'source_conflict' => 'This source event ID has already been used with different data.',
+];
