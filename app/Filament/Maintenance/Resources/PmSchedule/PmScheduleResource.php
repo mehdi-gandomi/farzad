@@ -10,6 +10,7 @@ use App\Filament\Maintenance\Resources\PmSchedule\Pages\EditPmSchedule;
 use App\Filament\Maintenance\Resources\PmSchedule\Pages\ListPmSchedules;
 use App\Models\Equipment;
 use App\Models\PmSchedule;
+use App\Models\Section;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -85,6 +86,11 @@ class PmScheduleResource extends Resource
                 ->helperText('ابتدا برای تجهیز، خانواده تعیین کنید.')
                 ->required(),
 
+            Select::make('section_id')
+                ->label(__('interface.responsible_section'))
+                ->options(fn (): array => Section::where('factory_id', Filament::getTenant()?->getKey())->orderBy('name')->pluck('name', 'id')->all())
+                ->searchable(),
+
             TextInput::make('title')
                 ->label('عنوان برنامه')
                 ->required()
@@ -131,6 +137,7 @@ class PmScheduleResource extends Resource
             ->columns([
                 TextColumn::make('equipment.code')->label('کد دستگاه')->searchable(),
                 TextColumn::make('equipment.name')->label('دستگاه')->searchable(),
+                TextColumn::make('section.name')->label(__('interface.responsible_section'))->placeholder('—'),
                 TextColumn::make('title')->label('عنوان')->searchable(),
                 BadgeColumn::make('pm_level')->label('سطح PM')
                     ->colors(['primary' => 'PM3', 'warning' => 'PM4', 'danger' => 'PM8']),

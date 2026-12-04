@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'responsible_section' => 'Responsible section',
     'language' => 'Interface language',
     'apply' => 'Apply',
     'actual_start' => 'Actual downtime start',

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
     'title',
     'pm_level',
     'frequency_type',
+    'section_id',
     'frequency_value',
     'last_generated_at',
     'next_due_at',
@@ -66,6 +67,7 @@ class PmSchedule extends Model
                 'factory_id' => $schedule->factory_id,
                 'equipment_id' => $schedule->equipment_id,
                 'request_type' => 'service',
+                'section_id' => $schedule->section()->where('factory_id', $schedule->factory_id)->value('id'),
                 'action_type' => 'pm',
                 'priority' => 'medium',
                 'status' => 'open',
@@ -103,6 +105,11 @@ class PmSchedule extends Model
     public function factory(): BelongsTo
     {
         return $this->belongsTo(Factory::class);
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(Section::class);
     }
 
     public function equipment(): BelongsTo

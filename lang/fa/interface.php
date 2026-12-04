@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'responsible_section' => 'بخش مسئول',
     'language' => 'زبان رابط',
     'apply' => 'اعمال',
     'actual_start' => 'شروع واقعی توقف',
