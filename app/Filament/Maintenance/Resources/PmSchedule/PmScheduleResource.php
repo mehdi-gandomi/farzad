@@ -9,6 +9,7 @@ use App\Filament\Maintenance\Resources\PmSchedule\Pages\CreatePmSchedule;
 use App\Filament\Maintenance\Resources\PmSchedule\Pages\EditPmSchedule;
 use App\Filament\Maintenance\Resources\PmSchedule\Pages\ListPmSchedules;
 use App\Models\Equipment;
+use App\Models\EquipmentMeter;
 use App\Models\PmSchedule;
 use App\Models\Section;
 use BackedEnum;
@@ -21,6 +22,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\BadgeColumn;
@@ -28,6 +31,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 
 class PmScheduleResource extends Resource
 {
@@ -84,6 +88,9 @@ class PmScheduleResource extends Resource
                     ->toArray())
                 ->searchable()
                 ->helperText('ابتدا برای تجهیز، خانواده تعیین کنید.')
+                ->live()
+                ->afterStateUpdated(fn (Set $set) => $set('equipment_meter_id', null))
+                ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based')
                 ->required(),
 
             Select::make('section_id')
@@ -107,26 +114,48 @@ class PmScheduleResource extends Resource
 
             Select::make('frequency_type')
                 ->label('نوع تناوب')
-                ->options([
+                ->options(fn (?PmSchedule $record): array => [
                     'daily' => 'روزانه',
                     'weekly' => 'هفتگی',
                     'monthly' => 'ماهانه',
                     'hours_based' => 'ساعتی (زمان سپری‌شده)',
+                    ...($record === null || $record->frequency_type === 'meter_based' ? ['meter_based' => __('meter.based')] : []),
                 ])
+                ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based')
+                ->live()->required(),
+
+            Select::make('equipment_meter_id')
+                ->label(__('meter.singular'))
+                ->options(fn (Get $get): array => EquipmentMeter::query()->where('factory_id', Filament::getTenant()?->getKey())
+                    ->where('equipment_id', $get('equipment_id'))->orderBy('name')->get()
+                    ->mapWithKeys(fn (EquipmentMeter $meter): array => [$meter->id => $meter->name.' ('.$meter->unit.')'])->all())
+                ->rule(fn (Get $get) => Rule::exists('equipment_meters', 'id')
+                    ->where('factory_id', Filament::getTenant()?->getKey())->where('equipment_id', $get('equipment_id')))
+                ->visible(fn (Get $get): bool => $get('frequency_type') === 'meter_based')
+                ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based')
                 ->required(),
 
             TextInput::make('frequency_value')
-                ->label('هر چند (عدد)')
+                ->label(fn (Get $get): string => $get('frequency_type') === 'meter_based' ? __('meter.interval') : 'هر چند (عدد)')
                 ->integer()
                 ->minValue(1)
-                ->required()
-                ->helperText('مثلاً: 7 برای هر 7 روز'),
+                ->maxValue(2147483647)
+                ->required(),
+
+            TextInput::make('meter_due_value')
+                ->label(__('meter.due'))->helperText(__('meter.due_help'))
+                ->integer()->minValue(1)->maxValue(EquipmentMeter::MAX_VALUE)
+                ->visible(fn (Get $get): bool => $get('frequency_type') === 'meter_based')
+                ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based')
+                ->required(),
 
             DateTimePicker::make('next_due_at')->jalali()->displayFormat('Y/m/d H:i')
-                ->label('سررسید بعدی')->seconds(false)->required(),
+                ->label('سررسید بعدی')->seconds(false)->visible(fn (Get $get): bool => $get('frequency_type') !== 'meter_based')->required(),
 
             Toggle::make('is_active')
                 ->label('فعال')
+                ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based'
+                    && $record->meter_due_value === null)
                 ->default(true),
         ]);
     }
@@ -148,9 +177,15 @@ class PmScheduleResource extends Resource
                         'weekly' => 'هفتگی',
                         'monthly' => 'ماهانه',
                         'hours_based' => 'ساعتی',
+                        'meter_based' => __('meter.based'),
                         default => $state,
                     }),
                 TextColumn::make('frequency_value')->label('فاصلهٔ تکرار'),
+                TextColumn::make('meter_due_value')->label(__('meter.due'))->placeholder('—')
+                    ->description(fn (PmSchedule $record): ?string => $record->meter?->unit)
+                    ->color(fn (PmSchedule $record): ?string => $record->is_active && $record->meter_due_value !== null
+                        && $record->meter?->current_value !== null
+                        && $record->meter->current_value >= $record->meter_due_value ? 'warning' : null),
                 TextColumn::make('next_due_at')->label('سررسید بعدی')->jalaliDateTime('Y/m/d H:i')->sortable()->placeholder('—'),
                 TextColumn::make('last_generated_at')->label('آخرین تولید دستور کار')->jalaliDateTime('Y/m/d H:i')->sortable()->placeholder('—'),
                 IconColumn::make('is_active')->label('فعال')->boolean(),

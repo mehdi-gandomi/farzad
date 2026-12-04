@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\GenerateDuePmWorkOrders;
+use App\Console\Commands\NotifyOverduePmWorkOrders;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -10,3 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command(GenerateDuePmWorkOrders::class)->everyMinute();
+Schedule::command(NotifyOverduePmWorkOrders::class)->hourly();

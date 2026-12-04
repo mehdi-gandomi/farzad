@@ -36,7 +36,8 @@ class EquipmentPolicy
 
     public function delete(User $authUser, Equipment $equipment): bool
     {
-        return $this->belongsToActiveFactory($equipment) && $authUser->hasWorkspacePermission('Delete:Equipment');
+        return $this->belongsToActiveFactory($equipment) && $authUser->hasWorkspacePermission('Delete:Equipment')
+            && ! $equipment->workRequests()->exists();
     }
 
     public function deleteAny(User $authUser): bool

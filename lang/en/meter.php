@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'title' => 'Equipment meters',
+    'singular' => 'Equipment meter',
+    'name' => 'Meter name',
+    'unit' => 'Meter unit',
+    'unit_help' => 'For example, runtime hours, press cycles or number of pieces.',
+    'current' => 'Latest reading',
+    'record' => 'Record a meter reading',
+    'readings' => 'Reading history',
+    'observed_at' => 'Read at (Tehran)',
+    'reader' => 'Recorded by',
+    'value' => 'Meter value',
+    'based' => 'Actual equipment meter',
+    'interval' => 'Repeat every (meter units)',
+    'due' => 'Next meter threshold',
+    'due_help' => 'Absolute meter value that makes the first work order due.',
+    'trigger_details' => ':name: reading :actual; threshold :threshold :unit',
+    'ready' => 'Due',
+    'invalid_equipment' => 'Select equipment from this factory.',
+    'invalid_plan' => 'The meter must belong to this equipment and factory, and the threshold must be valid.',
+    'invalid_reading' => 'The value must be in range and the reading cannot be in the future.',
+    'stale_reading' => 'A reading must be newer than the latest reading.',
+    'decreased_reading' => 'A cumulative reading cannot be lower than the previous one.',
+    'registered' => 'Meter reading recorded.',
+    'exhausted' => 'The next threshold exceeds the supported meter range; the plan was paused.',
+];

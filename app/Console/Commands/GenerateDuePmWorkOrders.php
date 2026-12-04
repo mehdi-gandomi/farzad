@@ -14,10 +14,7 @@ class GenerateDuePmWorkOrders extends Command
 
     public function handle(): int
     {
-        $dueSchedules = PmSchedule::query()
-            ->where('is_active', true)
-            ->where('next_due_at', '<=', now())
-            ->get();
+        $dueSchedules = PmSchedule::query()->due()->get();
 
         if ($dueSchedules->isEmpty()) {
             $this->info('هیچ برنامه PM سررسیده‌ای وجود ندارد.');

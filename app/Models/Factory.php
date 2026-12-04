@@ -53,6 +53,11 @@ class Factory extends Model
         return $this->hasMany(Equipment::class);
     }
 
+    public function equipmentMeters(): HasMany
+    {
+        return $this->hasMany(EquipmentMeter::class);
+    }
+
     public function workRequests(): HasMany
     {
         return $this->hasMany(WorkRequest::class);

@@ -4,6 +4,7 @@ namespace App\Filament\Maintenance\Resources\WorkOrder\RelationManagers;
 
 use App\Models\PartRequest;
 use App\Models\SparePart;
+use App\Models\Warehouse;
 use App\Models\WorkOrder;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -45,6 +46,8 @@ class PartRequestsRelationManager extends RelationManager
                         default => $state,
                     }),
                 TextColumn::make('sparePart.code')->label(__('interface.warehouse_part_code'))->placeholder('—'),
+                TextColumn::make('warehouse_name')->label(__('warehouse.name'))
+                    ->state(fn (PartRequest $record): ?string => $record->spare_part_id === null ? null : ($record->warehouse?->name ?? __('warehouse.main')))->placeholder('—'),
                 TextColumn::make('received_at')->label('زمان تحویل')->jalaliDateTime('Y/m/d H:i')->placeholder('—'),
             ])
             ->recordActions([
@@ -62,6 +65,9 @@ class PartRequestsRelationManager extends RelationManager
                             ->visible(fn (Get $get): bool => $get('decision') === 'approved'
                                 || ($get('decision') === 'fulfilled' && $record->spare_part_id === null))
                             ->required(),
+                        Select::make('warehouse_id')->label(__('warehouse.name'))->searchable()->default(0)
+                            ->options(fn (): array => Warehouse::options())
+                            ->visible(fn (Get $get): bool => $get('decision') === 'approved'),
                         TextInput::make('issued_quantity')->label(__('interface.issued_quantity'))->integer()
                             ->minValue(1)->maxValue($record->quantity)->default($record->quantity)
                             ->visible(fn (Get $get): bool => $get('decision') === 'fulfilled')->required(),
@@ -76,7 +82,8 @@ class PartRequestsRelationManager extends RelationManager
                                 $part = $partId === null ? null : SparePart::where('factory_id', $order->workRequest->factory_id)
                                     ->lockForUpdate()->findOrFail($partId);
                                 $request = $order->partRequests()->lockForUpdate()->findOrFail($record->getKey());
-                                abort_unless($request->status === $record->status && $request->spare_part_id === $record->spare_part_id, 409);
+                                abort_unless($request->status === $record->status && $request->spare_part_id === $record->spare_part_id
+                                    && $request->warehouse_id === $record->warehouse_id, 409);
 
                                 if ($decision === 'rejected') {
                                     abort_unless(in_array($request->status, ['pending', 'approved'], true), 409);
@@ -88,10 +95,11 @@ class PartRequestsRelationManager extends RelationManager
                                 abort_unless($part !== null, 422);
                                 if ($decision === 'approved') {
                                     abort_unless($request->status === 'pending', 409);
-                                    if ($request->quantity > $part->availableQuantity(currentRead: true)) {
+                                    $warehouseId = Warehouse::selected($data['warehouse_id'] ?? null);
+                                    if ($request->quantity > $part->availableQuantityAt($warehouseId, currentRead: true)) {
                                         throw ValidationException::withMessages(['spare_part_id' => __('interface.insufficient_reservable_stock')]);
                                     }
-                                    $request->update(['status' => 'approved', 'spare_part_id' => $part->id]);
+                                    $request->update(['status' => 'approved', 'spare_part_id' => $part->id, 'warehouse_id' => $warehouseId]);
 
                                     return;
                                 }
@@ -101,7 +109,7 @@ class PartRequestsRelationManager extends RelationManager
                                 abort_unless($issued > 0 && $issued <= $request->quantity, 422);
                                 // Release this reservation before issuing. Both changes roll back together on error.
                                 $request->update(['status' => 'fulfilled', 'spare_part_id' => $part->id, 'received_at' => now()]);
-                                $part->recordMovement(-$issued, Filament::auth()->user(), 'درخواست قطعه #'.$request->id);
+                                $part->recordMovement(-$issued, Filament::auth()->user(), 'درخواست قطعه #'.$request->id, $request->warehouse_id);
                             }, attempts: 3);
                         } catch (ValidationException $exception) {
                             Notification::make()->danger()->title($exception->validator->errors()->first())->send();

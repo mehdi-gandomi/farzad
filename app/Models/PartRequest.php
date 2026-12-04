@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'requested_by',
     'part_name',
     'spare_part_id',
+    'warehouse_id',
     'part_code',
     'specifications',
     'quantity',
@@ -23,12 +24,17 @@ class PartRequest extends Model
 {
     protected function casts(): array
     {
-        return ['received_at' => 'datetime'];
+        return ['received_at' => 'datetime', 'warehouse_id' => 'integer'];
     }
 
     public function workOrder(): BelongsTo
     {
         return $this->belongsTo(WorkOrder::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function sparePart(): BelongsTo

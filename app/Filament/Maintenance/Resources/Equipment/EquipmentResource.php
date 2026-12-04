@@ -6,6 +6,7 @@ use App\Filament\Maintenance\Resources\Equipment\Pages\CreateEquipment;
 use App\Filament\Maintenance\Resources\Equipment\Pages\EditEquipment;
 use App\Filament\Maintenance\Resources\Equipment\Pages\ListEquipment;
 use App\Filament\Maintenance\Resources\Equipment\RelationManagers\EquipmentDocumentsRelationManager;
+use App\Filament\Maintenance\Resources\Equipment\RelationManagers\EquipmentWorkHistoryRelationManager;
 use App\Filament\Maintenance\Resources\Equipment\Schemas\EquipmentForm;
 use App\Filament\Maintenance\Resources\Equipment\Tables\EquipmentTable;
 use App\Models\Equipment;
@@ -61,7 +62,7 @@ class EquipmentResource extends Resource
 
     public static function getRelations(): array
     {
-        return [EquipmentDocumentsRelationManager::class];
+        return [EquipmentDocumentsRelationManager::class, EquipmentWorkHistoryRelationManager::class];
     }
 
     public static function getPages(): array

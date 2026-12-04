@@ -28,7 +28,7 @@ class EnsureHumanResourcesAccess
             return redirect()->to(LeaveRequestResource::getUrl('index', panel: 'hr', tenant: $factory));
         }
 
-        abort_unless($request->routeIs('filament.hr.resources.leave-requests.index'), 403);
+        abort_unless($request->routeIs('filament.hr.resources.leave-requests.index', 'filament.hr.pages.shared-forms'), 403);
 
         return $next($request);
     }

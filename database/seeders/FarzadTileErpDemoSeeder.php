@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\AttendanceDevice;
 use App\Models\AutomationLetter;
 use App\Models\EquipmentFamily;
+use App\Models\EquipmentMeter;
 use App\Models\Factory;
 use App\Models\LeaveRequest;
 use App\Models\Location;
@@ -16,7 +17,9 @@ use App\Models\SparePart;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\UserShift;
+use App\Models\Warehouse;
 use App\Models\WorkOrderCloseout;
+use App\Services\Cmms\RecordEquipmentMeterReading;
 use App\Services\HumanResources\RecordAttendanceEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -52,6 +55,7 @@ class FarzadTileErpDemoSeeder extends Seeder
             $people = $this->staff($factory, $password, $now);
             $this->maintenance($factory, $people, $now);
             $this->office($factory, $people, $now);
+            FarzadTileSharedFormsDemo::create($factory, $people);
             $this->humanResources($factory, $people, $now);
         });
 
@@ -131,6 +135,9 @@ class FarzadTileErpDemoSeeder extends Seeder
             'notes' => 'فقط برای تمرین فرایند انبار و خرید؛ فروشندهٔ واقعی نیست.',
         ]);
 
+        $kilnWarehouse = Warehouse::create(['factory_id' => $factory->id, 'code' => 'DEMO-KILN', 'name' => 'انبار قطعات یدکی سالن پخت']);
+        Warehouse::create(['factory_id' => $factory->id, 'code' => 'DEMO-PRESS', 'name' => 'انبار جانبی سالن پرس']);
+
         foreach ([
             ['MILL', 'بالمیل پیوسته تهیه بدنه', 'سالن تهیه بدنه', 'بازرسی یاتاقان ورودی بالمیل', 'افزایش لرزش یاتاقان ورودی', 'یاتاقان ورودی بالمیل', 4, 2],
             ['DRYER', 'اسپری‌درایر تولید گرانول', 'سالن تولید گرانول', 'بازرسی نازل پاشش دوغاب', 'گرفتگی نازل پاشش دوغاب', 'نازل پاشش دوغاب', 8, 3],
@@ -159,12 +166,28 @@ class FarzadTileErpDemoSeeder extends Seeder
                 'frequency_value' => 1, 'next_due_at' => $due,
             ]);
 
+            if ($code === 'PRESS') {
+                $meter = EquipmentMeter::create([
+                    'factory_id' => $factory->id, 'equipment_id' => $equipment->id,
+                    'name' => 'شمارنده سیکل پرس آزمایشی', 'unit' => 'سیکل',
+                ]);
+                app(RecordEquipmentMeterReading::class)->handle($factory, $meter->id, $manager, 980, $now->subHours(6));
+                $equipment->pmSchedules()->create([
+                    'factory_id' => $factory->id, 'equipment_family_id' => $family->id, 'section_id' => $section->id,
+                    'equipment_meter_id' => $meter->id, 'title' => 'سرویس کنتوری مدار هیدرولیک پرس',
+                    'pm_level' => 'PM3', 'frequency_type' => 'meter_based', 'frequency_value' => 250, 'meter_due_value' => 1000,
+                ]);
+            }
+
             $part = SparePart::create([
                 'factory_id' => $factory->id, 'supplier_id' => $supplier->id, 'code' => "DEMO-SP-$code",
                 'name' => $partName, 'unit' => $code === 'PRESS' ? 'دست' : 'عدد', 'minimum_quantity' => $minimum,
                 'unit_cost' => 850000 + $i * 170000, 'description' => 'قطعهٔ یدکی فرضی برای '.$name,
             ]);
             $part->recordMovement($quantity, $manager, 'رسید موجودی اولیهٔ انبار آزمایشی.');
+            if ($code === 'KILN') {
+                $part->transfer(4, null, $kilnWarehouse->id, $manager, 'آماده‌سازی رولرها در انبار سالن پخت.');
+            }
 
             if (! in_array($code, ['MILL', 'PRESS', 'GLAZE', 'KILN', 'PACK'], true)) {
                 continue;
@@ -185,7 +208,7 @@ class FarzadTileErpDemoSeeder extends Seeder
             }
 
             $order = $request->workOrder()->create([
-                'assigned_to' => $technician->id, 'shift_id' => $shift->id, 'planned_start' => $due,
+                'assigned_to' => $technician->id, 'shift_id' => $shift->id, 'planned_start' => $pm ? $now->subHours(26)->utc() : $due,
                 'status' => $approved ? 'completed' : ($awaiting || $pm ? 'in_progress' : 'pending'),
                 'start_time' => $approved ? $now->subDays(2)->utc() : ($awaiting || $pm ? $now->subHours(2)->utc() : null),
                 'end_time' => $approved ? $now->subDays(2)->addHours(2)->utc() : null,

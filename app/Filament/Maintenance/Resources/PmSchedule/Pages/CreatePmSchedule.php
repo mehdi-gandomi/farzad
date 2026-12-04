@@ -17,6 +17,12 @@ class CreatePmSchedule extends CreateRecord
         $data['equipment_family_id'] = Equipment::where('factory_id', $data['factory_id'])
             ->findOrFail($data['equipment_id'])->equipment_family_id;
 
+        if ($data['frequency_type'] === 'meter_based') {
+            $data['next_due_at'] = null;
+        } else {
+            unset($data['equipment_meter_id'], $data['meter_due_value']);
+        }
+
         return $data;
     }
 

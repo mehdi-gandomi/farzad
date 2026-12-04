@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Automation\Pages\SharedFormDesigner;
+use App\Filament\Automation\Pages\SharedForms;
 use App\Filament\Automation\Resources\Letters\AutomationLetterResource;
 use App\Filament\FarzadTheme;
 use App\Filament\LocalAvatarProvider;
@@ -76,6 +78,7 @@ class AutomationPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament-admin.css')
             ->databaseNotifications()
             ->resources([AutomationLetterResource::class])
+            ->pages([SharedForms::class, SharedFormDesigner::class])
             ->tenantRoutes(fn () => Route::get('letters/{letter}/attachments/{attachment}', LetterAttachmentController::class)
                 ->middleware('auth')->whereNumber('attachment')->name('letters.attachment'))
             ->middleware([

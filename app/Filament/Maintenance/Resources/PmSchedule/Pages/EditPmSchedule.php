@@ -18,6 +18,12 @@ class EditPmSchedule extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        if ($this->record->frequency_type === 'meter_based') {
+            unset($data['frequency_type'], $data['equipment_id'], $data['equipment_meter_id'], $data['meter_due_value'], $data['next_due_at']);
+
+            return $data;
+        }
+
         $data['equipment_family_id'] = Equipment::where('factory_id', $this->record->factory_id)
             ->findOrFail($data['equipment_id'])->equipment_family_id;
 
@@ -40,7 +46,8 @@ class EditPmSchedule extends EditRecord
             Action::make('resumeSchedule')
                 ->label('فعال‌سازی برنامه')
                 ->authorize($this->canManageSchedule(...))
-                ->visible(fn (PmSchedule $record): bool => ! $record->is_active)
+                ->visible(fn (PmSchedule $record): bool => ! $record->is_active
+                    && ($record->frequency_type !== 'meter_based' || $record->meter_due_value !== null))
                 ->requiresConfirmation()
                 ->action(fn (PmSchedule $record) => $this->setScheduleActive($record, true)),
             DeleteAction::make(),

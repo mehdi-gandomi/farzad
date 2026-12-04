@@ -5,6 +5,7 @@ use App\Filament\HumanResources\Resources\Leave\LeaveRequestResource;
 use App\Filament\Maintenance\Resources\Equipment\EquipmentResource;
 use App\Models\AttendanceEvent;
 use App\Models\Employee;
+use App\Models\EquipmentMeter;
 use App\Models\Factory;
 use App\Models\LeaveRequest;
 use App\Models\PartRequest;
@@ -37,7 +38,8 @@ test('the Persian ceramic demo is isolated, readable in panels and safe to rerun
 
     expect($demo->equipment()->count())->toBe(8)
         ->and($demo->equipment()->where('name', 'کوره رولری پخت سریع')->exists())->toBeTrue()
-        ->and(PmSchedule::where('factory_id', $demo->id)->count())->toBe(8)
+        ->and(PmSchedule::where('factory_id', $demo->id)->count())->toBe(9)
+        ->and(EquipmentMeter::where('factory_id', $demo->id)->sole()->current_value)->toBe(980)
         ->and($demo->workRequests()->count())->toBe(5)
         ->and(Employee::where('factory_id', $demo->id)->count())->toBe(7)
         ->and(AttendanceEvent::where('factory_id', $demo->id)->count())->toBe(6)

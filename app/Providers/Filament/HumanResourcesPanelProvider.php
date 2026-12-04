@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\FarzadTheme;
+use App\Filament\HumanResources\Pages\SharedForms;
 use App\Filament\LocalAvatarProvider;
 use App\Filament\Maintenance\Resources\Section\SectionResource;
 use App\Filament\Maintenance\Resources\Shift\ShiftResource;
@@ -81,6 +82,7 @@ class HumanResourcesPanelProvider extends PanelProvider
             ->resources([SectionResource::class, ShiftResource::class, UserShiftResource::class])
             ->pages([
                 Dashboard::class,
+                SharedForms::class,
             ])
 
             ->widgets([

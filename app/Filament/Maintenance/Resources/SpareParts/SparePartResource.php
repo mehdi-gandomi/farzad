@@ -8,9 +8,11 @@ use App\Filament\Maintenance\Resources\SpareParts\Pages\ManageSpareParts;
 use App\Filament\Maintenance\Resources\Suppliers\SupplierResource;
 use App\Models\SparePart;
 use App\Models\Supplier;
+use App\Models\Warehouse;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -82,18 +84,52 @@ class SparePartResource extends Resource
             Action::make('movement')->label('ورود یا خروج')
                 ->authorize(fn (SparePart $record): bool => static::canEdit($record))
                 ->schema([
+                    Select::make('warehouse_id')->label(__('warehouse.name'))->options(fn (): array => Warehouse::options())->default(0)->required(),
                     TextInput::make('quantity_change')->label('تغییر موجودی (مثبت برای ورود، منفی برای خروج)')
                         ->integer()->minValue(-2147483647)->maxValue(2147483647)->required(),
                     Textarea::make('notes')->label('توضیحات'),
                 ])
-                ->action(fn (SparePart $record, array $data) => $record->recordMovement((int) $data['quantity_change'], Filament::auth()->user(), $data['notes'] ?? null)),
+                ->action(fn (SparePart $record, array $data) => $record->recordMovement(
+                    (int) $data['quantity_change'], Filament::auth()->user(), $data['notes'] ?? null, Warehouse::selected($data['warehouse_id'] ?? null),
+                )),
+            Action::make('transfer')->label(__('warehouse.transfer'))
+                ->authorize(fn (SparePart $record): bool => static::canEdit($record))
+                ->schema([
+                    Select::make('source_warehouse_id')->label(__('warehouse.source'))->options(fn (): array => Warehouse::options())->default(0)->required(),
+                    Select::make('target_warehouse_id')->label(__('warehouse.target'))->options(fn (): array => Warehouse::options())->required(),
+                    TextInput::make('quantity')->label(__('warehouse.quantity'))->integer()->minValue(1)->maxValue(2147483647)->required(),
+                    Textarea::make('notes')->label(__('warehouse.notes')),
+                ])
+                ->action(fn (SparePart $record, array $data) => $record->transfer(
+                    (int) $data['quantity'], Warehouse::selected($data['source_warehouse_id']),
+                    Warehouse::selected($data['target_warehouse_id']), Filament::auth()->user(), $data['notes'] ?? null,
+                )),
+            Action::make('balances')->label(__('warehouse.balances'))
+                ->authorize(fn (SparePart $record): bool => static::canView($record))
+                ->modalSubmitAction(false)
+                ->schema([
+                    RepeatableEntry::make('balances')->hiddenLabel()
+                        ->state(fn (SparePart $record): array => collect(Warehouse::options($record->factory_id))
+                            ->map(function (string $name, int $id) use ($record): array {
+                                $warehouse = Warehouse::selected($id);
+
+                                return ['name' => $name, 'physical' => $record->quantityAt($warehouse), 'available' => $record->availableQuantityAt($warehouse)];
+                            })->values()->all())
+                        ->schema([
+                            TextEntry::make('name')->label(__('warehouse.name')),
+                            TextEntry::make('physical')->label(__('interface.physical_stock')),
+                            TextEntry::make('available')->label(__('interface.available_stock')),
+                        ])->columns(3),
+                ]),
             Action::make('history')->label('گردش موجودی')
                 ->authorize(fn (SparePart $record): bool => static::canView($record))
                 ->modalSubmitAction(false)
                 ->schema([
                     RepeatableEntry::make('movements')->label('گردش‌ها')
-                        ->state(fn (SparePart $record) => $record->movements()->with('recorder')->latest('id')->limit(100)->get())
+                        ->state(fn (SparePart $record) => $record->movements()->with(['recorder', 'warehouse'])->latest('id')->limit(100)->get())
                         ->schema([
+                            TextEntry::make('warehouse.name')->label(__('warehouse.name'))->placeholder(__('warehouse.main')),
+                            TextEntry::make('transfer_reference')->label(__('warehouse.transfer_reference'))->placeholder('—'),
                             TextEntry::make('quantity_change')->label('تغییر'),
                             TextEntry::make('created_at')->label('زمان')->jalaliDateTime('Y/m/d H:i'),
                             TextEntry::make('recorder.name')->label('ثبت‌کننده')->placeholder('—'),
