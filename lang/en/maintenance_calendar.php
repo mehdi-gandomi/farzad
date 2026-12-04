@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'week_view' => 'Week view',
+    'month_view' => 'Jalali month view',
+    'previous_month' => 'Previous month',
+    'current_month' => 'Current month',
+    'next_month' => 'Next month',
+    'previous_week' => 'Previous week',
+    'current_week' => 'Current week',
+    'next_week' => 'Next week',
+    'section' => 'Section',
+    'assignee' => 'Assignee',
+    'all_sections' => 'All sections',
+    'all_assignees' => 'All assignees',
+    'unscheduled_heading' => 'Unscheduled work orders',
+    'no_unscheduled' => 'No unscheduled work orders.',
+    'no_events' => 'No work scheduled.',
+    'dispatch' => 'Schedule work order',
+    'unscheduled_order' => 'Unscheduled work order',
+    'start_time' => 'Start time in Tehran',
+    'dispatched' => 'The work order was scheduled.',
+    'unavailable' => 'This work order is no longer available for scheduling.',
+    'tehran_time' => 'Times are shown in Asia/Tehran.',
+    'weekdays' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+];

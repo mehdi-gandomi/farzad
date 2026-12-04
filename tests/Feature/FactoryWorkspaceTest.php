@@ -40,6 +40,7 @@ use App\Models\WorkRequest;
 use App\Services\Cmms\ReliabilityCalculatorService;
 use App\Services\Cmms\ShiftResolver;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Database\Seeders\StandardShiftsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -410,7 +411,9 @@ test('calendar dispatch schedules a local order that had no planned start', func
         ->assertHasNoActionErrors()
         ->assertDontSee('بازرسی بدون زمان');
 
-    expect($order->refresh()->planned_start)->toBe('2026-12-05 09:00:00');
+    expect($order->refresh()->planned_start)->toBe('2026-12-05 05:30:00');
+    expect(CarbonImmutable::parse($order->planned_start, 'UTC')
+        ->setTimezone('Asia/Tehran')->format('H:i'))->toBe('09:00');
 });
 
 test('maintenance reports require the active factory reporting permission', function () {
@@ -503,7 +506,7 @@ test('a section reviewer can confirm a breakdown and create its work order', fun
     ])->refresh();
 
     $notice = $user->notifications()->firstOrFail();
-    expect($notice->data['body'])->toContain($user->name, $section->name, 'Press halted', '۱۴۰۵/۰۹/۱۱ ۰۹:۳۰');
+    expect($notice->data['body'])->toContain(e($user->name), e($section->name), 'Press halted', '۱۴۰۵/۰۹/۱۱ ۰۹:۳۰');
 
     Livewire::test(ListWorkRequests::class)
         ->callTableAction('reviewWorkRequest', $request, data: [
