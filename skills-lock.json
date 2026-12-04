@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "laravel-best-practices": {
+      "source": "AsyrafHussin/agent-skills",
+      "commit": "54030f94ab3f847e682f6139c6acdcba4c7d0c90",
+      "sourceType": "github",
+      "skillPath": "skills/laravel-best-practices/SKILL.md",
+      "computedHash": "b97444b921a7870eff636188583fb5c59610602fe251cbf3b95e016c1489dcfd"
+    }
+  }
+}

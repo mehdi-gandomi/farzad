@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@fission-ai/openspec": "^2.2.0"
+  },
+  "_npx": {
+    "packages": [
+      "@fission-ai/openspec"
+    ]
+  }
+}
