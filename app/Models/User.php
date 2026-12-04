@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\Automation\AutomationAccess;
 use Database\Factories\UserFactory;
 use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
@@ -47,6 +48,11 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             : $this->hasRole('super_admin');
     }
 
+    public function employeeProfiles(): HasMany
+    {
+        return $this->hasMany(Employee::class);
+    }
+
     public function factoryPanelAccesses(): HasMany
     {
         return $this->hasMany(FactoryPanelAccess::class);
@@ -67,7 +73,11 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             ->when($panel->getTenantModel() === Factory::class, fn (Builder $query) => $query->offeringPanel($panel))
             ->when(! $this->hasRole('super_admin'), fn ($query) => $query->whereIn(
                 'id',
-                $this->factoryPanelAccesses()->where('panel_id', $panel->getId())->select('factory_id'),
+                $this->factoryPanelAccesses()->where('panel_id', $panel->getId())
+                    ->when($panel->getId() === 'automation', fn ($access) => $access
+                        ->whereHas('role', fn ($role) => $role->where('guard_name', 'web')
+                            ->whereIn('name', AutomationAccess::ROLES)))
+                    ->select('factory_id'),
             ));
     }
 
@@ -108,12 +118,31 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             ->exists();
     }
 
+    public function sectionIdForFactory(?Factory $factory): ?int
+    {
+        if (! $factory) {
+            return null;
+        }
+
+        $profile = $this->employeeProfiles()->where('factory_id', $factory->id)->first(['section_id', 'is_active']);
+        if ($profile !== null && ! $profile->is_active) {
+            return null;
+        }
+
+        $sectionId = $profile !== null ? $profile->section_id : $this->section_id;
+
+        return $sectionId !== null && Section::whereKey($sectionId)->where('factory_id', $factory->id)->exists()
+            ? (int) $sectionId : null;
+    }
+
     public function managesMaintenanceSection(?int $sectionId): bool
     {
-        return $sectionId !== null && $this->section_id === $sectionId
+        $factory = Filament::getTenant();
+
+        return $factory instanceof Factory && $sectionId !== null && $this->sectionIdForFactory($factory) === $sectionId
             && $this->hasWorkspaceRole('section_manager')
             && Section::query()->whereKey($sectionId)->where('manager_id', $this->getKey())
-                ->where('factory_id', Filament::getTenant()?->getKey())->exists();
+                ->where('factory_id', $factory->getKey())->exists();
     }
 
     public function hasWorkspacePermission(string $permission, ?Factory $factory = null): bool

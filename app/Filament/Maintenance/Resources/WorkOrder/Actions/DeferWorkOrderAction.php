@@ -49,7 +49,7 @@ class DeferWorkOrderAction
         return in_array($order->status, ['pending', 'in_progress'], true)
             && ! $order->latestCloseout?->awaitingReview()
             && $request?->section_id !== null
-            && $request->section_id === $user?->section_id
+            && $request->section_id === $user?->sectionIdForFactory(Filament::getTenant())
             && $request->factory_id === Filament::getTenant()?->getKey()
             && $user->hasWorkspaceRole('section_manager')
             && $user->hasWorkspacePermission('defer_work_order');

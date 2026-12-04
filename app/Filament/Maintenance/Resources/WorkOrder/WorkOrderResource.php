@@ -8,10 +8,12 @@ use App\Filament\Maintenance\Resources\WorkOrder\Pages\EditWorkOrder;
 use App\Filament\Maintenance\Resources\WorkOrder\Pages\ListWorkOrders;
 use App\Filament\Maintenance\Resources\WorkOrder\RelationManagers\PartRequestsRelationManager;
 use App\Filament\Maintenance\Resources\WorkOrder\Tables\WorkOrderTable;
+use App\Models\Factory;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCloseout;
 use App\Models\WorkRequest;
+use App\Services\WorkspacePeople;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
@@ -66,11 +68,12 @@ class WorkOrderResource extends Resource
         $user = Filament::auth()->user();
 
         if (! $user?->hasWorkspaceRole('maintenance_admin', 'maintenance_planner')) {
-            $query->where(function (Builder $orders) use ($user): void {
+            $sectionId = $user?->sectionIdForFactory($tenant instanceof Factory ? $tenant : null);
+            $query->where(function (Builder $orders) use ($user, $sectionId): void {
                 $orders->where('work_orders.status', '!=', 'deferred');
 
-                if ($user?->hasWorkspaceRole('section_manager') && $user->section_id !== null) {
-                    $orders->orWhereHas('workRequest', fn (Builder $requests): Builder => $requests->where('section_id', $user->section_id));
+                if ($user?->hasWorkspaceRole('section_manager') && $sectionId !== null) {
+                    $orders->orWhereHas('workRequest', fn (Builder $requests): Builder => $requests->where('section_id', $sectionId));
                 }
             });
         }
@@ -116,9 +119,11 @@ class WorkOrderResource extends Resource
 
             Select::make('assigned_to')
                 ->label('تخصیص به تکنسین')
-                ->options(fn (): array => User::whereHas('factoryPanelAccesses', fn (Builder $query): Builder => $query
-                    ->where('factory_id', Filament::getTenant()?->getKey())
-                    ->where('panel_id', 'maintenance'))->orderBy('name')->pluck('name', 'id')->all())
+                ->options(fn (): array => WorkspacePeople::options(
+                    User::whereHas('factoryPanelAccesses', fn (Builder $query): Builder => $query
+                        ->where('factory_id', Filament::getTenant()?->getKey())
+                        ->where('panel_id', 'maintenance')), Filament::getTenant(),
+                ))
                 ->searchable(),
 
             DateTimePicker::make('planned_start')->jalali()->displayFormat('Y/m/d H:i')
@@ -179,7 +184,7 @@ class WorkOrderResource extends Resource
                     ->whereIn('status', ['open', 'assigned'])))
             ->when(
                 ! $user?->hasWorkspaceRole('maintenance_admin', 'maintenance_planner'),
-                fn (Builder $query): Builder => $query->whereNotNull('section_id')->where('section_id', $user?->section_id),
+                fn (Builder $query): Builder => $query->whereNotNull('section_id')->where('section_id', $user?->sectionIdForFactory(Filament::getTenant())),
             );
     }
 

@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([CmmsRolesAndPermissionsSeeder::class, StandardShiftsSeeder::class]);
+        $this->call([CmmsRolesAndPermissionsSeeder::class, StandardShiftsSeeder::class, AutomationRolesSeeder::class]);
 
         // User::factory(10)->create();
 

@@ -33,11 +33,11 @@ class WorkRequestForm
                                 ->label('بخش مربوطه به خرابی')
                                 ->options(fn ($livewire): array => Section::where('factory_id', Filament::getTenant()?->id)
                                     ->when($livewire instanceof CreateTechnicalServiceRequest,
-                                        fn ($sections) => $sections->whereKey(Filament::auth()->user()->section_id))
+                                        fn ($sections) => $sections->whereKey(Filament::auth()->user()->sectionIdForFactory(Filament::getTenant())))
                                     ->pluck('name', 'id')
                                     ->toArray())
                                 ->default(fn ($livewire): ?int => $livewire instanceof CreateTechnicalServiceRequest
-                                    ? Filament::auth()->user()->section_id
+                                    ? Filament::auth()->user()->sectionIdForFactory(Filament::getTenant())
                                     : null)
                                 ->searchable()
                                 ->required()

@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        'automation-private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/automation-private'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

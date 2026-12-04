@@ -58,6 +58,11 @@ class Factory extends Model
         return $this->hasMany(WorkRequest::class);
     }
 
+    public function automationLetters(): HasMany
+    {
+        return $this->hasMany(AutomationLetter::class);
+    }
+
     public function panelAccesses(): HasMany
     {
         return $this->hasMany(FactoryPanelAccess::class);

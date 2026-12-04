@@ -12,7 +12,7 @@ class CreateTechnicalServiceRequest extends CreateWorkRequest
     {
         $user = Filament::auth()->user();
 
-        return ($user?->managesMaintenanceSection($user->section_id) ?? false)
+        return ($user?->managesMaintenanceSection($user->sectionIdForFactory(Filament::getTenant())) ?? false)
             && $user->hasWorkspacePermission('review_work_request');
     }
 
@@ -27,7 +27,7 @@ class CreateTechnicalServiceRequest extends CreateWorkRequest
 
         return [...parent::mutateFormDataBeforeCreate($data),
             'request_type' => 'service',
-            'reported_section_id' => Filament::auth()->user()->section_id,
+            'reported_section_id' => Filament::auth()->user()->sectionIdForFactory(Filament::getTenant()),
         ];
     }
 }
