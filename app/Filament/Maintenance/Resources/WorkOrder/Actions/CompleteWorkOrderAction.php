@@ -3,11 +3,10 @@
 namespace App\Filament\Maintenance\Resources\WorkOrder\Actions;
 
 use App\Filament\Maintenance\MaintenanceUpload;
-use App\Filament\Maintenance\Resources\WorkOrder\WorkOrderResource;
 use App\Models\MaintenanceTask;
 use App\Models\User;
 use App\Models\WorkOrder;
-use Carbon\Carbon;
+use App\Services\Cmms\WorkOrderCloseoutService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
@@ -20,19 +19,16 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class CompleteWorkOrderAction
 {
     public static function make(): Action
     {
         return Action::make('completeWorkOrder')
-            ->label('ثبت گزارش پایان کار')
+            ->label(__('closeout.submit'))
             ->icon('heroicon-o-check-badge')
             ->color('success')
-            ->authorize(fn (): bool => Filament::auth()->user()?->hasWorkspacePermission('review_work_request') ?? false)
-            ->visible(fn (WorkOrder $record): bool => in_array($record->status, ['pending', 'in_progress']))
+            ->authorize(fn (WorkOrder $record): bool => app(WorkOrderCloseoutService::class)->canSubmit($record, Filament::auth()->user()))
             ->form([
                 Tabs::make('گزارش عملیات تعمیرات')
                     ->tabs([
@@ -148,62 +144,8 @@ class CompleteWorkOrderAction
                             ]),
                     ]),
             ])
-            ->action(function (WorkOrder $record, array $data): void {
-                DB::transaction(function () use ($record, $data): void {
-                    $record = WorkOrderResource::scopeEloquentQueryToTenant(WorkOrder::query(), Filament::getTenant())
-                        ->lockForUpdate()->findOrFail($record->getKey());
-                    abort_unless(in_array($record->status, ['pending', 'in_progress'], true), 409);
-
-                    $canRecordCost = Filament::auth()->user()?->hasWorkspacePermission('view_maintenance_costs') ?? false;
-                    $actualStart = $record->start_time;
-                    $actualEnd = now();
-                    if ($record->workRequest?->action_type === 'em') {
-                        $actualStart = Carbon::parse($data['actual_start']);
-                        $actualEnd = Carbon::parse($data['actual_end']);
-                        if ($actualEnd->lessThan($actualStart) || $actualEnd->isFuture()) {
-                            throw ValidationException::withMessages([
-                                'actual_end' => __('interface.invalid_downtime'),
-                            ]);
-                        }
-                    }
-
-                    // ۱. به‌روزرسانی وضعیت و زمان پایان
-                    $record->update([
-                        'status' => 'completed',
-                        'start_time' => $actualStart,
-                        'end_time' => $actualEnd,
-                        'work_description' => $data['work_description'] ?? null,
-                        'completed_tasks' => array_values(array_intersect_key(self::taskOptions($record), array_flip($data['completed_tasks'] ?? []))),
-                        'delay_reason' => $data['delay_reason'] ?? null,
-                        'delay_duration_hours' => $data['delay_duration_hours'] ?? null,
-                        'supervisor_name' => $data['supervisor_name'] ?? null,
-                        'handover_receiver' => $data['handover_receiver'] ?? null,
-                        'handover_unit' => $data['handover_unit'] ?? null,
-                    ]);
-
-                    // ۲. ثبت نفر-ساعت
-                    foreach ($data['labors'] ?? [] as $labor) {
-                        if (! $canRecordCost) {
-                            unset($labor['cost_amount']);
-                        }
-                        $record->labors()->create($labor);
-                    }
-
-                    // ۳. ثبت قطعات مصرفی
-                    foreach ($data['parts'] ?? [] as $part) {
-                        if (! $canRecordCost) {
-                            unset($part['cost_amount']);
-                        }
-                        $record->parts()->create($part);
-                    }
-
-                    // ۴. ذخیره فایل‌های پیوست
-                    $record->addAttachmentPaths(array_filter([...(array) ($data['attachments'] ?? []), $data['camera_photo'] ?? null]));
-
-                    // ۵. به‌روزرسانی وضعیت درخواست والد
-                    $record->workRequest?->update(['status' => 'completed']);
-                });
-            });
+            ->action(fn (WorkOrder $record, array $data) => app(WorkOrderCloseoutService::class)
+                ->submit($record, Filament::auth()->user(), $data, self::taskOptions($record)));
     }
 
     private static function taskOptions(WorkOrder $record): array

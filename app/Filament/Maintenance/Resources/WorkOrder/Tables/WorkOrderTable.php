@@ -4,6 +4,9 @@ namespace App\Filament\Maintenance\Resources\WorkOrder\Tables;
 
 use App\Filament\Maintenance\Resources\WorkOrder\Actions\CompleteWorkOrderAction;
 use App\Filament\Maintenance\Resources\WorkOrder\Actions\DeferWorkOrderAction;
+use App\Filament\Maintenance\Resources\WorkOrder\Actions\ReviewWorkOrderCloseoutAction;
+use App\Filament\Maintenance\Resources\WorkOrder\WorkOrderResource;
+use App\Models\WorkOrder;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -28,6 +31,7 @@ class WorkOrderTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['latestCloseout', 'workRequest']))
             ->columns([
                 TextColumn::make('workRequest.priority')->label('فوریت گزارش')
                     ->formatStateUsing(fn (string $state): string => self::PRIORITIES[$state] ?? $state)
@@ -67,6 +71,9 @@ class WorkOrderTable
                     ])
                     ->formatStateUsing(fn (string $state): string => self::STATUSES[$state] ?? $state),
 
+                TextColumn::make('latestCloseout.state')->label(__('closeout.state'))->badge()
+                    ->formatStateUsing(fn (string $state): string => __('closeout.'.$state))->placeholder('—'),
+
                 TextColumn::make('assignee.name')
                     ->label('مسئول')
                     ->placeholder('—'),
@@ -87,6 +94,10 @@ class WorkOrderTable
                     ->sortable()->toggleable(isToggledHiddenByDefault: true)->placeholder('—'),
             ])
             ->filters([
+                SelectFilter::make('closeout_review')->label(__('closeout.state'))
+                    ->options(__('closeout.states'))
+                    ->query(fn (Builder $query, array $data): Builder => $query->when($data['value'] ?? null,
+                        fn (Builder $orders, string $state): Builder => $orders->whereHas('latestCloseout', fn (Builder $latest): Builder => $latest->where('state', $state)))),
                 SelectFilter::make('status')
                     ->label('وضعیت')
                     ->options(self::STATUSES),
@@ -109,12 +120,14 @@ class WorkOrderTable
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 CompleteWorkOrderAction::make(),
+                ReviewWorkOrderCloseoutAction::make(),
+                ReviewWorkOrderCloseoutAction::history(),
                 DeferWorkOrderAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (WorkOrder $record): bool => WorkOrderResource::canDelete($record)),
                 ]),
             ]);
     }

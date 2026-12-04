@@ -47,6 +47,7 @@ class DeferWorkOrderAction
         $request = $order->workRequest;
 
         return in_array($order->status, ['pending', 'in_progress'], true)
+            && ! $order->latestCloseout?->awaitingReview()
             && $request?->section_id !== null
             && $request->section_id === $user?->section_id
             && $request->factory_id === Filament::getTenant()?->getKey()

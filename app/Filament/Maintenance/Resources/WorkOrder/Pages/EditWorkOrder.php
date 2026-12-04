@@ -20,6 +20,8 @@ class EditWorkOrder extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         return DB::transaction(function () use ($record, $data): Model {
+            $record = $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
+            abort_unless(WorkOrderResource::canEdit($record), 403);
             $record->addAttachmentPaths(array_filter([...(array) ($data['new_attachments'] ?? []), $data['camera_photo'] ?? null]));
 
             return parent::handleRecordUpdate($record, $data);

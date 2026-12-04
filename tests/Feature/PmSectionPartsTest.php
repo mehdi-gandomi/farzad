@@ -58,6 +58,6 @@ test('a PM can route parts requests to its responsible section without granting 
     expect($order->workRequest->section_id)->toBe($section->id);
     expect(Gate::forUser($manager)->allows('create', [PartRequest::class, $order]))->toBeTrue()
         ->and(Gate::forUser($otherManager)->allows('create', [PartRequest::class, $order]))->toBeFalse();
-    $order->update(['status' => 'completed']);
+    $order->status = 'completed';
     expect(Gate::forUser($manager)->allows('create', [PartRequest::class, $order]))->toBeFalse();
 });

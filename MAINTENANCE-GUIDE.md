@@ -49,3 +49,11 @@
 - In an emergency job closeout, enter the actual start and end of downtime, including when you file the record later. Availability deducts the union of completed emergency downtime within the report window; overlapping events and times outside the window do not get counted twice. The metric uses elapsed calendar time (not production-shift hours) and does not infer dates for historical records without actual timestamps.
 - Inventory approval selects and reserves a factory spare part. It reduces available stock but not physical stock. Delivery deducts only the issued quantity and releases the rest of the reservation. Cancellation releases stock without creating a physical movement. Manual stock withdrawals cannot use quantities already reserved.
 - Approval/issuance still requires the factory's inventory permission. This change does not add electronic sign-off or change the approval hierarchy. No schema migration is required.
+
+## Completion approval for section-owned work
+
+1. The assigned technician or an authorized maintenance lead submits the completion report.
+2. An order assigned to a responsible section stays open until that section's configured supervisor approves. An order marked technically critical must have a responsible section and must then be approved by a maintenance administrator from the same factory.
+3. No signer may approve their own submission. The critical second approval must use a different account from the first. Returning a report requires a reason; the revised submission starts a new review, while earlier decisions remain visible.
+4. Approval history records the actor, role step, time, outcome and reason. This is authenticated workflow approval, not a certificate-backed digital signature. Labor, parts and completion timestamps are committed once, after final approval.
+5. Existing orders without a responsible section keep the existing completion path unless marked critical. Configure section supervisors and maintenance roles in staging before rollout. Apply the new database migration in staging first.

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 #[Fillable([
@@ -41,6 +42,17 @@ class WorkOrder extends Model
     protected static function booted(): void
     {
         static::saving(function (self $order): void {
+            if ($order->exists && $order->isDirty('status')) {
+                $closeout = $order->latestCloseout()->first();
+                abort_if($closeout?->awaitingReview(), 409);
+                abort_if($closeout?->state === WorkOrderCloseout::APPROVED
+                    && $order->getOriginal('status') === 'completed', 409);
+                if ($order->status === 'completed'
+                    && ($order->workRequest?->section_id !== null || $order->workRequest?->work_priority === 'critical')) {
+                    abort_unless($closeout?->state === WorkOrderCloseout::APPROVED, 409);
+                }
+            }
+
             if ($order->isDirty('status') && $order->status === 'in_progress' && $order->start_time === null) {
                 $order->start_time = now();
             }
@@ -53,6 +65,16 @@ class WorkOrder extends Model
                 $order->shift_id = app(ShiftResolver::class)->currentShiftFor($factory)?->id;
             }
         });
+    }
+
+    public function closeouts(): HasMany
+    {
+        return $this->hasMany(WorkOrderCloseout::class);
+    }
+
+    public function latestCloseout(): HasOne
+    {
+        return $this->hasOne(WorkOrderCloseout::class)->latestOfMany();
     }
 
     public function workRequest(): BelongsTo

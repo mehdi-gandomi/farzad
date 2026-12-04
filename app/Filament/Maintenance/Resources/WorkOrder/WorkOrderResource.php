@@ -10,6 +10,7 @@ use App\Filament\Maintenance\Resources\WorkOrder\RelationManagers\PartRequestsRe
 use App\Filament\Maintenance\Resources\WorkOrder\Tables\WorkOrderTable;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderCloseout;
 use App\Models\WorkRequest;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -81,6 +82,19 @@ class WorkOrderResource extends Resource
     {
         return (Filament::auth()->user()?->hasWorkspacePermission('review_work_request') ?? false)
             && parent::canCreate();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return ! ($record instanceof WorkOrder && ($record->latestCloseout?->awaitingReview()
+            || $record->latestCloseout?->state === WorkOrderCloseout::APPROVED))
+            && parent::canEdit($record);
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return ! ($record instanceof WorkOrder && $record->closeouts()->exists())
+            && parent::canDelete($record);
     }
 
     public static function authorizeCreate(): void
