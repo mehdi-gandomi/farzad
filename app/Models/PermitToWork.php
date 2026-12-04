@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class PermitToWork extends Model
 {
+    protected $table = 'permit_to_work';
+
     protected function casts(): array
     {
         return [
