@@ -2,8 +2,6 @@
 
 namespace App\Filament\Maintenance\Resources\WorkOrder\RelationManagers;
 
-use App\Filament\Maintenance\QuickAddSelect;
-use App\Filament\Maintenance\Resources\SpareParts\SparePartResource;
 use App\Models\PartRequest;
 use App\Models\SparePart;
 use App\Models\WorkOrder;
@@ -14,6 +12,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
@@ -45,39 +44,67 @@ class PartRequestsRelationManager extends RelationManager
                         'fulfilled' => 'تحویل شده',
                         default => $state,
                     }),
+                TextColumn::make('sparePart.code')->label(__('interface.warehouse_part_code'))->placeholder('—'),
                 TextColumn::make('received_at')->label('زمان تحویل')->jalaliDateTime('Y/m/d H:i')->placeholder('—'),
             ])
             ->recordActions([
                 Action::make('processPartRequest')->label('رسیدگی انبار')
                     ->authorize(fn (): bool => self::canProcess($order))
                     ->visible(fn (PartRequest $record): bool => in_array($record->status, ['pending', 'approved'], true))
-                    ->schema(fn (PartRequest $record): array => $record->status === 'approved' ? [
-                        QuickAddSelect::make('spare_part_id')->createFromResource(SparePartResource::class)->label('قطعهٔ انبار')->searchable()->required()
-                            ->default($record->spare_part_id)
-                            ->options(fn (): array => SparePart::where('factory_id', Filament::getTenant()?->getKey())->pluck('name', 'id')->all()),
-                    ] : [
-                        Select::make('decision')->label('تصمیم')->options(['approved' => 'تأیید', 'rejected' => 'رد'])->required(),
+                    ->schema(fn (PartRequest $record): array => [
+                        Select::make('decision')->label('تصمیم')
+                            ->options($record->status === 'approved'
+                                ? ['fulfilled' => __('interface.issue_release'), 'rejected' => __('interface.cancel_release')]
+                                : ['approved' => __('interface.approve_reserve'), 'rejected' => __('interface.reject_request')])
+                            ->required()->live(),
+                        Select::make('spare_part_id')->label(__('interface.warehouse_part'))->searchable()
+                            ->options(fn (): array => SparePart::where('factory_id', Filament::getTenant()?->getKey())->pluck('name', 'id')->all())
+                            ->visible(fn (Get $get): bool => $get('decision') === 'approved'
+                                || ($get('decision') === 'fulfilled' && $record->spare_part_id === null))
+                            ->required(),
+                        TextInput::make('issued_quantity')->label(__('interface.issued_quantity'))->integer()
+                            ->minValue(1)->maxValue($record->quantity)->default($record->quantity)
+                            ->visible(fn (Get $get): bool => $get('decision') === 'fulfilled')->required(),
                     ])
                     ->action(function (PartRequest $record, array $data, Action $action) use ($order): void {
                         abort_unless(self::canProcess($order), 403);
 
                         try {
                             DB::transaction(function () use ($record, $data, $order): void {
+                                $decision = $data['decision'];
+                                $partId = $record->spare_part_id ?? ($data['spare_part_id'] ?? null);
+                                $part = $partId === null ? null : SparePart::where('factory_id', $order->workRequest->factory_id)
+                                    ->lockForUpdate()->findOrFail($partId);
                                 $request = $order->partRequests()->lockForUpdate()->findOrFail($record->getKey());
+                                abort_unless($request->status === $record->status && $request->spare_part_id === $record->spare_part_id, 409);
 
-                                if ($request->status === 'pending' && in_array($data['decision'] ?? null, ['approved', 'rejected'], true)) {
-                                    $request->update(['status' => $data['decision']]);
+                                if ($decision === 'rejected') {
+                                    abort_unless(in_array($request->status, ['pending', 'approved'], true), 409);
+                                    $request->update(['status' => 'rejected']);
 
                                     return;
                                 }
 
-                                abort_unless($request->status === 'approved' && isset($data['spare_part_id']), 409);
-                                $part = SparePart::where('factory_id', $order->workRequest->factory_id)->findOrFail($data['spare_part_id']);
-                                $part->recordMovement(-$request->quantity, Filament::auth()->user(), 'درخواست قطعه #'.$request->id);
+                                abort_unless($part !== null, 422);
+                                if ($decision === 'approved') {
+                                    abort_unless($request->status === 'pending', 409);
+                                    if ($request->quantity > $part->availableQuantity(currentRead: true)) {
+                                        throw ValidationException::withMessages(['spare_part_id' => __('interface.insufficient_reservable_stock')]);
+                                    }
+                                    $request->update(['status' => 'approved', 'spare_part_id' => $part->id]);
+
+                                    return;
+                                }
+
+                                abort_unless($decision === 'fulfilled' && $request->status === 'approved', 409);
+                                $issued = (int) $data['issued_quantity'];
+                                abort_unless($issued > 0 && $issued <= $request->quantity, 422);
+                                // Release this reservation before issuing. Both changes roll back together on error.
                                 $request->update(['status' => 'fulfilled', 'spare_part_id' => $part->id, 'received_at' => now()]);
-                            });
-                        } catch (ValidationException) {
-                            Notification::make()->danger()->title('موجودی قطعه برای تحویل کافی نیست.')->send();
+                                $part->recordMovement(-$issued, Filament::auth()->user(), 'درخواست قطعه #'.$request->id);
+                            }, attempts: 3);
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title($exception->validator->errors()->first())->send();
                             $action->halt();
                         }
                     }),

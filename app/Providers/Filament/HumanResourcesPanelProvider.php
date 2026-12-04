@@ -9,6 +9,7 @@ use App\Filament\Maintenance\Resources\Section\SectionResource;
 use App\Filament\Maintenance\Resources\Shift\ShiftResource;
 use App\Filament\Maintenance\Resources\UserShift\UserShiftResource;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\ApplyInterfaceLocale;
 use App\Http\Middleware\EnsureHumanResourcesAccess;
 use App\Http\Middleware\EnsureUserHasPanelAccess;
 use App\Models\Factory;
@@ -90,6 +91,7 @@ class HumanResourcesPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                ApplyInterfaceLocale::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,

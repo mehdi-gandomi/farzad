@@ -26,7 +26,8 @@ class ReliabilityCalculatorService
             ->where('work_orders.status', 'completed')
             ->whereNotNull('work_orders.start_time')
             ->whereNotNull('work_orders.end_time')
-            ->whereBetween('work_orders.created_at', [$startDate, $endDate])
+            ->where('work_orders.start_time', '>=', $startDate)
+            ->where('work_orders.start_time', '<', $endDate)
             ->select('work_orders.start_time', 'work_orders.end_time')
             ->get();
 
@@ -61,7 +62,8 @@ class ReliabilityCalculatorService
             ->where('work_orders.status', 'completed')
             ->whereNotNull('work_orders.start_time')
             ->whereNotNull('work_orders.end_time')
-            ->whereBetween('work_orders.created_at', [$startDate, $endDate])
+            ->where('work_orders.end_time', '>=', $startDate)
+            ->where('work_orders.end_time', '<', $endDate)
             ->select('work_orders.start_time', 'work_orders.end_time')
             ->get();
 
@@ -78,20 +80,41 @@ class ReliabilityCalculatorService
         return round($totalRepairHours / $repairCount, 2);
     }
 
-    /**
-     * محاسبه درصد آمادگی (Availability)
-     * فرمول: MTBF / (MTBF + MTTR) × 100
-     */
+    /** Availability over the reporting window, excluding actual emergency downtime. */
     public function calculateAvailability(int $equipmentId, ?Carbon $startDate = null, ?Carbon $endDate = null): float
     {
-        $mtbf = $this->calculateMtbf($equipmentId, $startDate, $endDate);
-        $mttr = $this->calculateMttr($equipmentId, $startDate, $endDate);
+        $endDate ??= Carbon::now();
+        $startDate ??= $endDate->copy()->subDays(30);
 
-        if (($mtbf + $mttr) == 0) {
+        $windowStart = $startDate->getTimestamp();
+        $windowEnd = $endDate->getTimestamp();
+        if ($windowEnd <= $windowStart) {
             return 100.0;
         }
 
-        return round(($mtbf / ($mtbf + $mttr)) * 100, 2);
+        $orders = DB::table('work_orders')
+            ->join('work_requests', 'work_orders.work_request_id', '=', 'work_requests.id')
+            ->where('work_requests.equipment_id', $equipmentId)
+            ->where('work_requests.action_type', 'em')
+            ->where('work_orders.status', 'completed')
+            ->where('work_orders.start_time', '<', $endDate)
+            ->where('work_orders.end_time', '>', $startDate)
+            ->whereColumn('work_orders.end_time', '>', 'work_orders.start_time')
+            ->orderBy('work_orders.start_time')
+            ->get(['work_orders.start_time', 'work_orders.end_time']);
+
+        $downtime = 0;
+        $coveredUntil = $windowStart;
+        foreach ($orders as $order) {
+            $start = max($coveredUntil, Carbon::parse($order->start_time)->getTimestamp());
+            $end = min($windowEnd, Carbon::parse($order->end_time)->getTimestamp());
+            if ($end > $start) {
+                $downtime += $end - $start;
+                $coveredUntil = $end;
+            }
+        }
+
+        return round(100 * (1 - $downtime / ($windowEnd - $windowStart)), 2);
     }
 
     /**
@@ -154,9 +177,9 @@ class ReliabilityCalculatorService
 
         $avgMtbf = round($mtbfValues->average(), 2);
         $avgMttr = round($mttrValues->average(), 2);
-        $avgAvailability = ($avgMtbf + $avgMttr) == 0
-            ? 100.0
-            : round(($avgMtbf / ($avgMtbf + $avgMttr)) * 100, 2);
+        $avgAvailability = round($equipmentIds
+            ->map(fn ($id) => $this->calculateAvailability($id, $startDate, $endDate))
+            ->average(), 2);
 
         return [
             'avg_mtbf' => $avgMtbf,

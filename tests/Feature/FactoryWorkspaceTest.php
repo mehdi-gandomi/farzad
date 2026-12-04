@@ -37,7 +37,9 @@ use App\Models\SparePart;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkRequest;
+use App\Services\Cmms\ReliabilityCalculatorService;
 use App\Services\Cmms\ShiftResolver;
+use Carbon\Carbon;
 use Database\Seeders\StandardShiftsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -200,8 +202,8 @@ test('completing a work order stores the checklist and handover with the report'
         ->assertSee('بازرسی محور')->assertSee('مسئول خط');
 });
 
-test('a maintenance schedule generates one planned order at its saved level', function () {
-    $this->travelTo(now()->setDate(2026, 12, 2)->startOfDay());
+test('late PM generation preserves the planned recurrence and does not duplicate the order', function () {
+    $this->travelTo(now()->setDate(2026, 12, 4)->startOfDay());
     $user = User::factory()->create(['username' => 'admin']);
     $user->assignRole(Role::findOrCreate('super_admin', 'web'));
     $factory = Factory::where('slug', 'tile')->firstOrFail();
@@ -620,21 +622,39 @@ test('inventory approval and delivery deduct stock once and recover from insuffi
     $page()->assertTableActionHidden('processPartRequest', $request);
     $role->givePermissionTo(Permission::findOrCreate('manage_inventory', 'web'));
 
-    $page()->callTableAction('processPartRequest', $request, data: ['decision' => 'approved'])->assertHasNoTableActionErrors();
-    expect($request->refresh()->status)->toBe('approved');
-
-    $page()->callTableAction('processPartRequest', $request, data: ['spare_part_id' => $part->id])
-        ->assertNotified('موجودی قطعه برای تحویل کافی نیست.');
-    expect($request->refresh()->status)->toBe('approved');
-    expect($part->movements()->count())->toBe(0);
+    $approve = ['decision' => 'approved', 'spare_part_id' => $part->id];
+    $page()->callTableAction('processPartRequest', $request, data: $approve)
+        ->assertNotified('موجودی آزاد برای رزرو کافی نیست.');
+    expect($request->refresh()->status)->toBe('pending');
 
     $part->recordMovement(3, $user);
-    $page()->callTableAction('processPartRequest', $request, data: ['spare_part_id' => $part->id])->assertHasNoTableActionErrors();
+    $page()->callTableAction('processPartRequest', $request, data: $approve)->assertHasNoTableActionErrors();
+    expect($request->refresh()->status)->toBe('approved')
+        ->and($part->refresh()->quantity)->toBe(3)
+        ->and($part->availableQuantity())->toBe(1);
+
+    $competing = $order->partRequests()->create([
+        'section_id' => $section->id, 'requested_by' => $user->id, 'part_name' => 'بلبرینگ', 'quantity' => 2,
+    ]);
+    $page()->callTableAction('processPartRequest', $competing, data: $approve)
+        ->assertNotified('موجودی آزاد برای رزرو کافی نیست.');
+    expect(fn () => $part->recordMovement(-2, $user))->toThrow(ValidationException::class);
+
+    $page()->callTableAction('processPartRequest', $request, data: [
+        'decision' => 'fulfilled', 'issued_quantity' => 1,
+    ])->assertHasNoTableActionErrors();
     $page()->assertTableActionHidden('processPartRequest', $request->refresh());
     expect($request->status)->toBe('fulfilled')
         ->and($request->received_at)->not->toBeNull()
-        ->and($part->refresh()->quantity)->toBe(1)
-        ->and($part->movements()->where('quantity_change', -2)->count())->toBe(1);
+        ->and($part->refresh()->quantity)->toBe(2)
+        ->and($part->availableQuantity())->toBe(2)
+        ->and($part->movements()->where('quantity_change', -1)->count())->toBe(1);
+
+    $page()->callTableAction('processPartRequest', $competing->refresh(), data: $approve)->assertHasNoTableActionErrors();
+    $page()->callTableAction('processPartRequest', $competing->refresh(), data: ['decision' => 'rejected'])
+        ->assertHasNoTableActionErrors();
+    expect($competing->refresh()->status)->toBe('rejected')
+        ->and($part->availableQuantity())->toBe(2);
 });
 
 test('a section manager defers an order to a factory shift', function () {
@@ -917,4 +937,58 @@ test('equipment and write permissions are scoped to the active factory', functio
     $this->get('/maintenance/factories/tile/equipment/create')->assertForbidden();
     $this->get('/maintenance/factories/glaze/equipment/create')->assertOk();
     $this->get("/maintenance/factories/glaze/equipment/{$press->id}/edit")->assertNotFound();
+});
+
+test('availability counts late-entered downtime and clips overlapping outages to the report window', function () {
+    $factory = Factory::where('slug', 'tile')->firstOrFail();
+    $equipment = Equipment::factory()->create(['factory_id' => $factory->id]);
+    $user = User::factory()->create();
+    $start = Carbon::parse('2026-12-01 00:00:00');
+    $end = $start->copy()->addHours(100);
+
+    foreach ([[-1, 2], [1, 3], [98, 102]] as [$from, $to]) {
+        $request = WorkRequest::create([
+            'factory_id' => $factory->id, 'equipment_id' => $equipment->id,
+            'requested_by' => $user->id, 'action_type' => 'em',
+        ]);
+        $request->workOrder()->create([
+            'status' => 'completed',
+            'start_time' => $start->copy()->addHours($from),
+            'end_time' => $start->copy()->addHours($to),
+        ])->forceFill(['created_at' => $end->copy()->addDay()])->save();
+    }
+
+    $service = app(ReliabilityCalculatorService::class);
+    expect($service->calculateAvailability($equipment->id, $start, $end))->toBe(95.0)
+        ->and($service->getFactoryAverages($factory->id, $start, $end)['avg_availability'])->toBe(95.0);
+});
+
+test('closing a breakdown in Maintenance records the actual downtime rather than the entry time', function () {
+    $this->travelTo(now()->setDate(2026, 12, 4)->setTime(8, 0));
+    $factory = Factory::where('slug', 'tile')->firstOrFail();
+    $user = User::factory()->create();
+    $role = Role::findOrCreate('super_admin', 'web');
+    $user->assignRole($role);
+    $user->factoryPanelAccesses()->create(['factory_id' => $factory->id, 'panel_id' => 'maintenance', 'role_id' => $role->id]);
+    $equipment = Equipment::factory()->create(['factory_id' => $factory->id]);
+    $request = WorkRequest::create([
+        'factory_id' => $factory->id, 'equipment_id' => $equipment->id,
+        'requested_by' => $user->id, 'action_type' => 'em',
+    ]);
+    $order = $request->workOrder()->create(['status' => 'in_progress']);
+    $this->actingAs($user);
+    Filament::setCurrentPanel(Filament::getPanel('maintenance'));
+    Filament::setTenant($factory);
+
+    Livewire::test(ListWorkOrders::class)->callTableAction('completeWorkOrder', $order, data: [
+        'actual_start' => '2026-12-01 05:00:00',
+        'actual_end' => '2026-12-01 10:00:00',
+        'work_description' => 'گزارش با تأخیر وارد شد',
+        'labors' => [['user_id' => $user->id, 'duration_minutes' => 300]],
+        'parts' => [],
+    ])->assertHasNoActionErrors();
+
+    expect($order->refresh()->start_time)->toBe('2026-12-01 05:00:00')
+        ->and($order->end_time)->toBe('2026-12-01 10:00:00')
+        ->and($order->status)->toBe('completed');
 });

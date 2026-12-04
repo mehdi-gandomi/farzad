@@ -42,3 +42,10 @@
 - در «گزارش و شاخص»، عقب‌ماندگی دستورکارهای باز به تفکیک وضعیت، فوریت گزارش و مسئول اجرا نمایش داده می‌شود. لینک کارخانه‌های دیگر بر اساس مجوز گزارش همان کارخانه نمایش داده می‌شود.
 - میانگین فاصله بین خرابی‌ها، میانگین زمان تعمیر و آمادگی تجهیزات را همراه با نمودار پارتو بررسی کنید. برای مقایسه درست، زمان واقعی شروع و پایان را در دستورکار ثبت کنید.
 - گزارش هزینه‌ها برای کاربران مجاز، هزینه نیروی کار و قطعات ثبت‌شده را نشان می‌دهد.
+
+## Audit fixes: fixed PM, availability, and spare-part reservations
+
+- A fixed PM advances from the saved planned due date, not the command's run time. The scheduled command processes at most one occurrence per plan per run. Several missed occurrences remain due for subsequent runs; operators can explicitly skip an occurrence if plant policy permits it. The existing hourly frequency is elapsed time, not an equipment meter.
+- In an emergency job closeout, enter the actual start and end of downtime, including when you file the record later. Availability deducts the union of completed emergency downtime within the report window; overlapping events and times outside the window do not get counted twice. The metric uses elapsed calendar time (not production-shift hours) and does not infer dates for historical records without actual timestamps.
+- Inventory approval selects and reserves a factory spare part. It reduces available stock but not physical stock. Delivery deducts only the issued quantity and releases the rest of the reservation. Cancellation releases stock without creating a physical movement. Manual stock withdrawals cannot use quantities already reserved.
+- Approval/issuance still requires the factory's inventory permission. This change does not add electronic sign-off or change the approval hierarchy. No schema migration is required.

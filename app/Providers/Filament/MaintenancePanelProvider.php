@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\FarzadTheme;
 use App\Filament\LocalAvatarProvider;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\ApplyInterfaceLocale;
 use App\Http\Middleware\EnsureUserHasPanelAccess;
 use App\Models\Factory;
 use Filament\Facades\Filament;
@@ -86,6 +87,7 @@ class MaintenancePanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                ApplyInterfaceLocale::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,

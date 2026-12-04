@@ -7,9 +7,11 @@ use App\Filament\Maintenance\Resources\WorkOrder\WorkOrderResource;
 use App\Models\MaintenanceTask;
 use App\Models\User;
 use App\Models\WorkOrder;
+use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -19,6 +21,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CompleteWorkOrderAction
 {
@@ -36,6 +39,17 @@ class CompleteWorkOrderAction
                         // ─── تب ۱: چک‌لیست کارهای انجام‌شده ───────────────
                         Tab::make('چک‌لیست کارهای انجام‌شده')
                             ->schema([
+                                DateTimePicker::make('actual_start')
+                                    ->label(__('interface.actual_start'))->jalali()->seconds(false)
+                                    ->default(fn (WorkOrder $record) => $record->start_time)
+                                    ->required(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em')
+                                    ->visible(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em'),
+
+                                DateTimePicker::make('actual_end')
+                                    ->label(__('interface.actual_end'))->jalali()->seconds(false)->default(now(...))
+                                    ->required(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em')
+                                    ->visible(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em'),
+
                                 CheckboxList::make('completed_tasks')
                                     ->label('اقدامات انجام‌شده (از لیست استاندارد)')
                                     ->options(self::taskOptions(...))
@@ -141,10 +155,23 @@ class CompleteWorkOrderAction
                     abort_unless(in_array($record->status, ['pending', 'in_progress'], true), 409);
 
                     $canRecordCost = Filament::auth()->user()?->hasWorkspacePermission('view_maintenance_costs') ?? false;
+                    $actualStart = $record->start_time;
+                    $actualEnd = now();
+                    if ($record->workRequest?->action_type === 'em') {
+                        $actualStart = Carbon::parse($data['actual_start']);
+                        $actualEnd = Carbon::parse($data['actual_end']);
+                        if ($actualEnd->lessThan($actualStart) || $actualEnd->isFuture()) {
+                            throw ValidationException::withMessages([
+                                'actual_end' => __('interface.invalid_downtime'),
+                            ]);
+                        }
+                    }
+
                     // ۱. به‌روزرسانی وضعیت و زمان پایان
                     $record->update([
                         'status' => 'completed',
-                        'end_time' => now(),
+                        'start_time' => $actualStart,
+                        'end_time' => $actualEnd,
                         'work_description' => $data['work_description'] ?? null,
                         'completed_tasks' => array_values(array_intersect_key(self::taskOptions($record), array_flip($data['completed_tasks'] ?? []))),
                         'delay_reason' => $data['delay_reason'] ?? null,

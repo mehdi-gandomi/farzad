@@ -9,6 +9,8 @@ use App\Policies\MaintenanceInventoryPolicy;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\PanelSwitch\PanelSwitch;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        foreach ([PanelsRenderHook::TOPBAR_END, PanelsRenderHook::AUTH_LOGIN_FORM_AFTER] as $hook) {
+            FilamentView::registerRenderHook($hook, fn () => view('components.interface-locale'));
+        }
+
         FilamentShield::enforcePolicies();
         Gate::policy(Supplier::class, MaintenanceInventoryPolicy::class);
         Gate::policy(SparePart::class, MaintenanceInventoryPolicy::class);

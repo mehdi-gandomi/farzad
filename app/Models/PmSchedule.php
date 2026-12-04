@@ -84,7 +84,7 @@ class PmSchedule extends Model
             $generatedAt = now();
             $schedule->update([
                 'last_generated_at' => $generatedAt,
-                'next_due_at' => $schedule->nextDueAfter($onlyWhenDue ? $generatedAt : $schedule->next_due_at),
+                'next_due_at' => $schedule->nextDueAfter($schedule->next_due_at),
             ]);
 
             return true;

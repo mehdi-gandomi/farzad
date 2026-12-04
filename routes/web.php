@@ -3,11 +3,21 @@
 use App\Http\Controllers\ActiveFactoryController;
 use App\Http\Controllers\Cmms\MobileAssetScannerController;
 use App\Http\Controllers\PanelSwitchController;
+use App\Http\Middleware\ApplyInterfaceLocale;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::post('/interface-language', function (Request $request) {
+    $data = $request->validate(['locale' => ['required', Rule::in(ApplyInterfaceLocale::SUPPORTED)]]);
+    $request->session()->put('interface_locale', $data['locale']);
+
+    return back();
+})->name('interface.locale');
 
 Route::get('/panel-switch', PanelSwitchController::class)
     ->middleware('auth')

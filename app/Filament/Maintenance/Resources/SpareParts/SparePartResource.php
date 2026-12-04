@@ -31,6 +31,11 @@ class SparePartResource extends Resource
 
     protected static ?string $pluralModelLabel = 'قطعات یدکی';
 
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withSum('approvedReservations', 'quantity');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -53,8 +58,10 @@ class SparePartResource extends Resource
             TextColumn::make('code')->label('کد')->searchable(),
             TextColumn::make('name')->label('نام')->searchable(),
             TextColumn::make('supplier.name')->label('تأمین‌کننده'),
-            TextColumn::make('quantity')->label('موجودی قابل مصرف')->sortable()
+            TextColumn::make('quantity')->label(__('interface.physical_stock'))->sortable()
                 ->color(fn (SparePart $record): ?string => $record->minimum_quantity !== null && $record->quantity < $record->minimum_quantity ? 'warning' : null),
+            TextColumn::make('available_quantity')->label(__('interface.available_stock'))
+                ->state(fn (SparePart $record): int => $record->availableQuantity()),
             TextColumn::make('minimum_quantity')->label('حداقل موجودی')->sortable()->placeholder('—'),
             TextColumn::make('stock_shortage')->label('کسری تا حداقل')
                 ->state(fn (SparePart $record): ?int => $record->minimum_quantity === null

@@ -35,17 +35,33 @@ class SparePart extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public function approvedReservations(): HasMany
+    {
+        return $this->hasMany(PartRequest::class)->where('status', 'approved');
+    }
+
+    /** Pass true only while holding the spare-part row lock. */
+    public function availableQuantity(bool $currentRead = false): int
+    {
+        $reserved = $currentRead
+            ? $this->approvedReservations()->lockForUpdate()->get(['id', 'quantity'])->sum('quantity')
+            : ($this->approved_reservations_sum_quantity ?? $this->approvedReservations()->sum('quantity'));
+
+        return (int) $this->quantity - (int) $reserved;
+    }
+
     public function recordMovement(int $quantityChange, User $user, ?string $notes = null): void
     {
         DB::transaction(function () use ($quantityChange, $user, $notes): void {
             $part = static::where('factory_id', $this->factory_id)->lockForUpdate()->findOrFail($this->getKey());
             $quantity = $part->quantity + $quantityChange;
-            if ($quantityChange === 0 || $quantity < 0 || $quantity > 2147483647) {
+            if ($quantityChange === 0 || $quantity < 0 || $quantity > 2147483647
+                || ($quantityChange < 0 && -$quantityChange > $part->availableQuantity(currentRead: true))) {
                 throw ValidationException::withMessages(['quantity_change' => 'تغییر موجودی معتبر نیست یا موجودی کافی نیست.']);
             }
             $part->quantity = $quantity;
             $part->save();
             $part->movements()->create(['quantity_change' => $quantityChange, 'recorded_by' => $user->id, 'notes' => $notes]);
-        });
+        }, attempts: 3);
     }
 }
