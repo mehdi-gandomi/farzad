@@ -18,6 +18,7 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class WorkRequestTable
@@ -25,6 +26,7 @@ class WorkRequestTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('technicalReview'))
             ->columns([
                 TextColumn::make('request_number')
                     ->label('شماره درخواست')
@@ -97,6 +99,18 @@ class WorkRequestTable
                         default => $state,
                     }),
 
+                TextColumn::make('technicalReview.reviewer_name')
+                    ->label(__('work_request_review.reviewer'))->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('technicalReview.reviewed_at')
+                    ->label(__('work_request_review.reviewed_at'))->dateTime('Y/m/d H:i')->placeholder('—')
+                    ->when(app()->isLocale('fa'), fn (TextColumn $column): TextColumn => $column->jalaliDateTime('Y/m/d H:i'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('technicalReview.confirmed')
+                    ->label(__('work_request_review.outcome'))->badge()->placeholder('—')
+                    ->formatStateUsing(fn (bool $state): string => __($state ? 'work_request_review.confirmed' : 'work_request_review.rejected'))
+                    ->toggleable(),
+
                 TextColumn::make('created_at')
                     ->label('تاریخ ثبت')
                     ->jalaliDateTime('Y/m/d H:i')
@@ -164,17 +178,29 @@ class WorkRequestTable
                                 'work_priority' => $hasProblem ? $data['work_priority'] : null,
                             ]);
 
+                            $reviewer = Filament::auth()->user();
+                            $request->technicalReview()->create([
+                                'source_request_id' => $request->getKey(),
+                                'factory_id' => $request->factory_id,
+                                'section_id' => $request->section_id,
+                                'reviewer_id' => $reviewer->getKey(),
+                                'reviewer_name' => $reviewer->name,
+                                'confirmed' => $hasProblem,
+                                'reason' => $hasProblem ? $data['technical_notes'] : $data['close_note'],
+                                'reviewed_at' => now(),
+                            ]);
+
                             if ($hasProblem) {
                                 $request->workOrder()->updateOrCreate([], ['notes' => $data['technical_notes']]);
                             }
                         });
                     }),
                 Action::make('viewReviewNote')
-                    ->label('یادداشت بررسی')
+                    ->label(__('work_request_review.details'))
                     ->authorize(fn (WorkRequest $record): bool => WorkRequestResource::canView($record))
-                    ->visible(fn (WorkRequest $record): bool => filled($record->technical_notes) || filled($record->close_note))
+                    ->visible(fn (WorkRequest $record): bool => $record->technicalReview !== null || filled($record->technical_notes) || filled($record->close_note))
                     ->modalSubmitAction(false)
-                    ->modalDescription(fn (WorkRequest $record): string => (string) ($record->technical_notes ?: $record->close_note)),
+                    ->modalDescription(fn (WorkRequest $record): string => (string) ($record->technicalReview?->reason ?? ($record->technical_notes ?: $record->close_note))),
                 EditAction::make(),
             ])
             ->toolbarActions([
@@ -192,6 +218,7 @@ class WorkRequestTable
             && $request->section_id !== null
             && $request->factory_id === Filament::getTenant()?->getKey()
             && ($user?->managesMaintenanceSection($request->section_id) ?? false)
-            && $user->hasWorkspacePermission('review_work_request');
+            && $user->hasWorkspacePermission('review_work_request')
+            && $request->technicalReview === null;
     }
 }

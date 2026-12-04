@@ -102,6 +102,11 @@ class WorkRequest extends Model
         return $this->belongsTo(User::class, 'requested_by');
     }
 
+    public function technicalReview(): HasOne
+    {
+        return $this->hasOne(WorkRequestReview::class);
+    }
+
     public function workOrder(): HasOne
     {
         return $this->hasOne(WorkOrder::class);
