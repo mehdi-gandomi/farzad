@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\Factory;
+use App\Services\Automation\AutomationAccess;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
@@ -11,6 +12,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
@@ -96,11 +99,18 @@ class UserForm
                                                 ->relationship('factory', 'name')->required()->searchable(),
                                         ] : []),
                                         Select::make('panel_id')->label(__('Panel'))
-                                            ->options(fn (): array => Factory::operationalPanelOptions())->default('maintenance')->required(),
+                                            ->options(fn (): array => Factory::operationalPanelOptions())->default('maintenance')->required()
+                                            ->live()->afterStateUpdated(fn (Set $set) => $set('role_id', null)),
                                         Select::make('role_id')->label(__('Roles'))
-                                            ->relationship('role', 'name', fn (Builder $query): Builder => $query
-                                                ->where('guard_name', 'web')->where('name', '!=', 'super_admin'))
-                                            ->rule(Rule::exists('roles', 'id')->where('guard_name', 'web')->whereNot('name', 'super_admin'))
+                                            ->relationship('role', 'name', fn (Builder $query, Get $get): Builder => $query
+                                                ->where('guard_name', 'web')->where('name', '!=', 'super_admin')
+                                                ->when($get('panel_id') === 'automation',
+                                                    fn (Builder $roles) => $roles->whereIn('name', AutomationAccess::ROLES),
+                                                    fn (Builder $roles) => $roles->whereNotIn('name', AutomationAccess::ROLES)))
+                                            ->rule(fn (Get $get) => $get('panel_id') === 'automation'
+                                                ? Rule::exists('roles', 'id')->where('guard_name', 'web')->whereIn('name', AutomationAccess::ROLES)
+                                                : Rule::exists('roles', 'id')->where('guard_name', 'web')
+                                                    ->whereNotIn('name', ['super_admin', ...AutomationAccess::ROLES]))
                                             ->required()->searchable(),
                                     ]),
                             ]),
