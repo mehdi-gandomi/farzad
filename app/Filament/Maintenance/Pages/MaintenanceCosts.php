@@ -6,9 +6,11 @@ use App\Filament\Maintenance\Resources\WorkOrder\WorkOrderResource;
 use App\Models\Equipment;
 use App\Models\Section;
 use App\Models\WorkOrder;
+use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -21,6 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
 class MaintenanceCosts extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCurrencyDollar;
 
     protected static ?string $title = 'هزینهٔ نگهداری';
 

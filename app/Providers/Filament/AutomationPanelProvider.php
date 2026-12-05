@@ -62,7 +62,7 @@ class AutomationPanelProvider extends PanelProvider
             ->darkMode(false)
             ->sidebarWidth('16rem')
             ->defaultAvatarProvider(LocalAvatarProvider::class)
-            ->brandName(__('automation.panel'))
+            ->brandName(fn (): string => __('automation.panel'))
             ->brandLogo(asset('brand/farzad-tile-logo-light.png'))
             ->darkModeBrandLogo(asset('brand/farzad-tile-logo-light.png'))
             ->brandLogoHeight('2.25rem')

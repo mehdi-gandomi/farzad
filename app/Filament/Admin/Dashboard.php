@@ -5,12 +5,16 @@ namespace App\Filament\Admin;
 use App\Models\Factory;
 use App\Models\User;
 use App\Services\AdminOverview;
+use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard as BaseDashboard;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 class Dashboard extends BaseDashboard
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBarSquare;
+
     protected string $view = 'filament.admin.dashboard';
 
     public static function getNavigationLabel(): string|Htmlable

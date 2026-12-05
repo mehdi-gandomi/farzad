@@ -56,11 +56,7 @@
             @forelse ($panels as $panel)
                 <a class="panel-card" href="{{ $panel['url'] }}">
                     <div class="icon">
-                        @if ($panel['id'] === 'maintenance')
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-3 3-3-3 3-3Z"/></svg>
-                        @else
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                        @endif
+                        <x-filament::icon :icon="\App\Filament\WorkspacePanelIcons::forPanel($panel['id'])" aria-hidden="true" />
                     </div>
                     <strong>{{ $panel['name'] }}</strong>
                     <small>{{ $panel['factory'] }}</small>

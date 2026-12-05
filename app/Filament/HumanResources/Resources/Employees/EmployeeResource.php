@@ -8,6 +8,7 @@ use App\Models\Section;
 use App\Models\User;
 use App\Services\HumanResources\CreateEmployee;
 use App\Services\HumanResources\EmployeePrivateProfile;
+use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
@@ -20,6 +21,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section as FormSection;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -33,6 +35,8 @@ use SensitiveParameter;
 
 class EmployeeResource extends Resource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
     protected static ?string $model = Employee::class;
 
     protected static ?string $modelLabel = 'پروندهٔ پرسنلی';

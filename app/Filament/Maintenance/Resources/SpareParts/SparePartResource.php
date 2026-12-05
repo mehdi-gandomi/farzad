@@ -9,6 +9,7 @@ use App\Filament\Maintenance\Resources\Suppliers\SupplierResource;
 use App\Models\SparePart;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -19,6 +20,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -27,6 +29,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class SparePartResource extends Resource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
+
     protected static ?string $model = SparePart::class;
 
     protected static ?string $modelLabel = 'قطعه یدکی';

@@ -4,15 +4,19 @@ namespace App\Filament\Maintenance\Resources\Warehouses;
 
 use App\Filament\Maintenance\Resources\Warehouses\Pages\ManageWarehouses;
 use App\Models\Warehouse;
+use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 class WarehouseResource extends Resource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
+
     protected static ?string $model = Warehouse::class;
 
     public static function getModelLabel(): string

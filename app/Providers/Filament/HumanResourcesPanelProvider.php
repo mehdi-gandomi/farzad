@@ -64,7 +64,7 @@ class HumanResourcesPanelProvider extends PanelProvider
             ->darkMode(false)
             ->sidebarWidth('16rem')
             ->defaultAvatarProvider(LocalAvatarProvider::class)
-            ->brandName(__('منابع انسانی'))
+            ->brandName(fn (): string => __('Human Resources'))
             ->brandLogo(asset('brand/farzad-tile-logo-light.png'))
             ->darkModeBrandLogo(asset('brand/farzad-tile-logo-light.png'))
             ->brandLogoHeight('2.25rem')

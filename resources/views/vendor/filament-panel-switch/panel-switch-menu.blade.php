@@ -36,7 +36,10 @@
                     href="{{ $url }}"
                     style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:9px;text-decoration:none;font-size:13px;color:{{ $isCurrentPanel ? '#c9263d' : '#2a2a2a' }};font-weight:{{ $isCurrentPanel ? 700 : 500 }};background:{{ $isCurrentPanel ? '#fde8eb' : 'transparent' }};"
                 >
-                    <span>{{ $panelLabel }}</span>
+                    <span style="display:inline-flex;align-items:center;gap:8px;">
+                        <x-filament::icon :icon="$icons[$id] ?? $defaultIcon" style="width:18px;height:18px;" aria-hidden="true" />
+                        {{ $panelLabel }}
+                    </span>
                     @if ($isCurrentPanel)
                         <span style="color:#ec344e;">✓</span>
                     @endif

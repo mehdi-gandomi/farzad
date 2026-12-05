@@ -5,8 +5,10 @@ namespace App\Filament\HumanResources\Resources\Attendance;
 use App\Filament\HumanResources\Resources\Attendance\Pages\ListAttendanceEvents;
 use App\Models\AttendanceDevice;
 use App\Models\AttendanceEvent;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -14,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AttendanceEventResource extends AttendanceResource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
+
     protected static ?string $model = AttendanceEvent::class;
 
     protected static ?int $navigationSort = 1;

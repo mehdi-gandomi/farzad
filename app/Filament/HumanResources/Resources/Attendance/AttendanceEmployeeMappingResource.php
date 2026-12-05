@@ -6,6 +6,7 @@ use App\Filament\HumanResources\Resources\Attendance\Pages\ManageAttendanceEmplo
 use App\Models\AttendanceDevice;
 use App\Models\AttendanceEmployeeMapping;
 use App\Models\Employee;
+use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -21,6 +23,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class AttendanceEmployeeMappingResource extends AttendanceResource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
     protected static ?string $model = AttendanceEmployeeMapping::class;
 
     protected static ?int $navigationSort = 3;

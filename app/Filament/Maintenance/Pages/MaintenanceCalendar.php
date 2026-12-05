@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Cmms\JalaliCalendarRange;
 use App\Services\WorkspacePeople;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -17,12 +18,15 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 
 class MaintenanceCalendar extends Page
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendar;
+
     protected static ?string $title = 'تقویم برنامه‌ریزی نگهداری';
 
     protected static string|\UnitEnum|null $navigationGroup = 'برنامه‌ریزی';

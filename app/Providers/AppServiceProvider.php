@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\WorkspacePanelIcons;
 use App\Http\Responses\PanelLoginResponse;
 use App\Models\SparePart;
 use App\Models\Supplier;
@@ -36,7 +37,9 @@ class AppServiceProvider extends ServiceProvider
             ->withQuery(fn (Builder $query) => $query->where('login_enabled', true)));
 
         foreach ([PanelsRenderHook::TOPBAR_END, PanelsRenderHook::AUTH_LOGIN_FORM_AFTER] as $hook) {
-            FilamentView::registerRenderHook($hook, fn () => view('components.interface-locale'));
+            FilamentView::registerRenderHook($hook, fn () => config('interface.show_language_picker')
+                ? view('components.interface-locale')
+                : '');
         }
 
         FilamentShield::enforcePolicies();
@@ -46,13 +49,12 @@ class AppServiceProvider extends ServiceProvider
         PanelSwitch::configureUsing(function (PanelSwitch $panelSwitch): void {
             $panelSwitch
                 ->simple()
-                ->icons([
-                    'admin' => 'heroicon-o-squares-2x2',
-                    'maintenance' => 'heroicon-o-wrench-screwdriver',
-                ])
-                ->labels([
+                ->icons(WorkspacePanelIcons::MAP)
+                ->labels(fn (): array => [
                     'admin' => __('Farzad Tile Factory'),
                     'maintenance' => __('Maintenance'),
+                    'automation' => __('automation.panel'),
+                    'hr' => __('Human Resources'),
                 ]);
         });
     }

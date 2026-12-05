@@ -4,6 +4,7 @@ namespace App\Filament\HumanResources\Resources\Attendance;
 
 use App\Filament\HumanResources\Resources\Attendance\Pages\ManageAttendanceDevices;
 use App\Models\AttendanceDevice;
+use BackedEnum;
 use DateTimeZone;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -18,6 +20,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class AttendanceDeviceResource extends AttendanceResource
 {
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFingerPrint;
+
     protected static ?string $model = AttendanceDevice::class;
 
     protected static ?int $navigationSort = 2;
