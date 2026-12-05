@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'clear_date' => 'Clear date',
+    'select_date' => 'Select date',
+    'installation_date' => 'Installation date',
+    'warranty_expires_on' => 'Warranty expiration date',
+    'hired_on' => 'Hire date',
+
     'responsible_section' => 'Responsible section',
     'language' => 'Interface language',
     'apply' => 'Apply',

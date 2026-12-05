@@ -62,7 +62,7 @@ class MaintenanceCosts extends Page implements HasTable
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null,
                         fn (Builder $orders, $id) => $orders->whereHas('workRequest', fn (Builder $requests) => $requests->where('section_id', $id)))),
                 Filter::make('completed')->label('بازهٔ پایان کار')
-                    ->schema([DatePicker::make('from')->jalali()->label('از تاریخ'), DatePicker::make('until')->jalali()->label('تا تاریخ')->afterOrEqual('from')])
+                    ->schema([DatePicker::make('from')->label('از تاریخ'), DatePicker::make('until')->label('تا تاریخ')->afterOrEqual('from')])
                     ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn (Builder $orders, $date) => $orders->whereDate('end_time', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $orders, $date) => $orders->whereDate('end_time', '<=', $date))),

@@ -175,3 +175,36 @@ test('ordinary HR employees may use the form page but need an active profile and
     $employeeProfile->update(['is_active' => false]);
     $this->get(HrSharedForms::getUrl(panel: 'hr', tenant: $factory))->assertForbidden();
 });
+
+test('shared form answers use the Persian picker and store a validated Gregorian date only', function () {
+    app()->setLocale('fa');
+    $factory = Factory::factory()->create();
+    $designer = sharedFormsActor($factory, 'automation', 'automation_manager');
+    $reporter = sharedFormsActor($factory, 'maintenance', 'reporter');
+    $role = Role::findByName('reporter', 'web');
+    $draft = sharedFormsDraft('maintenance', $role->id);
+    $draft['fields'] = [
+        ['label' => 'تاریخ بازرسی', 'type' => 'date', 'required' => true, 'options' => null],
+        ['label' => 'یادداشت', 'type' => 'text', 'required' => true, 'options' => null],
+    ];
+
+    sharedFormsUse($this, $factory, 'automation', $designer);
+    $workflow = app(SharedFormWorkflow::class);
+    $form = $workflow->saveDraft(null, 0, $draft);
+    $form = $workflow->publish($form->id, $form->draft_revision, $draft);
+
+    sharedFormsUse($this, $factory, 'maintenance', $reporter);
+    Livewire::test(MaintenanceSharedForms::class)
+        ->call('openForm', $form->id)
+        ->assertSee('تاریخ بازرسی')
+        ->assertSee('filamentJalaliFormComponent')
+        ->set('answers.field_1', 'بازرسی انجام شد')
+        ->call('submitForm')->assertHasErrors(['answers.field_0'])
+        ->set('answers.field_0', '2025-03-21 00:00:00')
+        ->call('submitForm')->assertHasNoErrors();
+
+    expect(SharedFormSubmission::sole()->answers)->toBe([
+        'field_0' => '2025-03-21',
+        'field_1' => 'بازرسی انجام شد',
+    ]);
+});

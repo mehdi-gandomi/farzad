@@ -9,7 +9,9 @@ use App\Models\Supplier;
 use App\Policies\MaintenanceInventoryPolicy;
 use BezhanSalleh\FilamentShield\Facades\FilamentShield;
 use BezhanSalleh\PanelSwitch\PanelSwitch;
+use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\EloquentUserProvider;
@@ -41,6 +43,33 @@ class AppServiceProvider extends ServiceProvider
                 ? view('components.interface-locale')
                 : '');
         }
+
+        DateTimePicker::configureUsing(function (DateTimePicker $picker): void {
+            if (! app()->isLocale('fa') || ! $picker->hasDate()) {
+                return;
+            }
+
+            $picker
+                ->jalali(weekdaysShort: false)
+                ->displayFormat(fn (DateTimePicker $component): string => match (true) {
+                    ! $component->hasTime() => 'Y/m/d',
+                    $component->hasSeconds() => 'Y/m/d H:i:s',
+                    default => 'Y/m/d H:i',
+                })
+                ->closeOnDateSelection(fn (DateTimePicker $component): bool => ! $component->hasTime())
+                ->placeholder(fn (DateTimePicker $component): string => (string) $component->getLabel() ?: __('interface.select_date'))
+                ->prefixIcon('heroicon-o-calendar-days')
+                ->suffixAction(
+                    Action::make('clearDate')
+                        ->icon('heroicon-o-x-mark')
+                        ->label(__('interface.clear_date'))
+                        ->tooltip(__('interface.clear_date'))
+                        ->visible(fn (DateTimePicker $component): bool => ! $component->isRequired() && ! $component->isDisabled() && ! $component->isReadOnly())
+                        ->action(function (DateTimePicker $component): void {
+                            $component->state(null);
+                        }),
+                );
+        });
 
         FilamentShield::enforcePolicies();
         Gate::policy(Supplier::class, MaintenanceInventoryPolicy::class);

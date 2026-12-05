@@ -56,6 +56,12 @@ test('the technical archive renders a Persian creation button, empty state and v
         ->assertSee('No technical documents have been added.')
         ->assertSee('Add a technical document to get started.')
         ->assertDontSee('هیچ مدرک فنی ثبت نشده است.');
+
+    $equipment->documents()->create(['title' => 'شناسنامهٔ پرس', 'document_type' => 'datasheet', 'status' => 'available']);
+    app()->setLocale('fa');
+    Livewire::test(EquipmentDocumentsRelationManager::class, ['ownerRecord' => $equipment, 'pageClass' => EditEquipment::class])
+        ->assertSee('شناسنامهٔ پرس')
+        ->assertSee('شناسنامهٔ دستگاه');
 });
 
 test('other maintenance child tables use Persian domain terms in their empty states', function () {

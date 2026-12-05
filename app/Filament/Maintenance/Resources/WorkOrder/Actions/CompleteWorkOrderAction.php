@@ -36,13 +36,13 @@ class CompleteWorkOrderAction
                         Tab::make('چک‌لیست کارهای انجام‌شده')
                             ->schema([
                                 DateTimePicker::make('actual_start')
-                                    ->label(__('interface.actual_start'))->jalali()->seconds(false)
+                                    ->label(__('interface.actual_start'))->seconds(false)
                                     ->default(fn (WorkOrder $record) => $record->start_time)
                                     ->required(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em')
                                     ->visible(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em'),
 
                                 DateTimePicker::make('actual_end')
-                                    ->label(__('interface.actual_end'))->jalali()->seconds(false)->default(now(...))
+                                    ->label(__('interface.actual_end'))->seconds(false)->default(now(...))
                                     ->required(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em')
                                     ->visible(fn (WorkOrder $record): bool => $record->workRequest?->action_type === 'em'),
 

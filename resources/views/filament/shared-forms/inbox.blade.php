@@ -21,7 +21,7 @@
         <x-filament::section wire:key="selected-form-{{ $responseToken }}">
             <x-slot name="heading">{{ $selectedVersion?->definition['title'] ?? __('shared_forms.form_changed') }}</x-slot>
             @if ($selectedVersion)
-                <form wire:submit="submitForm" class="space-y-4">
+                <form wire:submit="submitForm" wire:key="shared-form-response-{{ $this->responseToken }}" class="space-y-4">
                     @if ($selectedVersion->definition['instructions'])
                         <p class="whitespace-pre-wrap text-sm text-gray-700">{{ $selectedVersion->definition['instructions'] }}</p>
                     @endif
@@ -29,6 +29,10 @@
                         <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
                     @enderror
                     @foreach ($selectedVersion->definition['fields'] as $i => $field)
+                        @if ($field['type'] === 'date')
+                            {{ $this->getSchema('responseDates')->getComponentByStatePath('field_'.$i) }}
+                            @continue
+                        @endif
                         @php($key = 'answers.field_'.$i)
                         <div class="space-y-1">
                             <label for="shared-form-field-{{ $i }}" class="block text-sm font-medium">{{ $field['label'] }} @if ($field['required'])(*)@endif</label>

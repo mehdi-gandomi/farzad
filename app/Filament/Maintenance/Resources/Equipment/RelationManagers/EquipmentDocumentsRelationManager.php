@@ -64,7 +64,8 @@ class EquipmentDocumentsRelationManager extends RelationManager
                     : null)
             ->columns([
                 TextColumn::make('title')->label(__('maintenance_records.title'))->searchable(),
-                TextColumn::make('document_type')->label(__('maintenance_records.document_type'))->formatStateUsing(EquipmentDocument::documentTypeLabel(...)),
+                TextColumn::make('document_type')->label(__('maintenance_records.document_type'))
+                    ->formatStateUsing(fn (string $state): string => EquipmentDocument::documentTypeLabel($state)),
                 TextColumn::make('uploader.name')->label(__('maintenance_records.uploaded_by'))->placeholder('—'),
                 TextColumn::make('created_at')->label(__('maintenance_records.uploaded_at'))->jalaliDateTime('Y/m/d H:i')->sortable(),
             ])

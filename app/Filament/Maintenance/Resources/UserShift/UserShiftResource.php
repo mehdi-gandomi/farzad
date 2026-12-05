@@ -93,8 +93,8 @@ class UserShiftResource extends Resource
                 ->options(['fixed' => 'ثابت', 'rotating' => 'در گردش'])
                 ->default('fixed')->required(),
 
-            DatePicker::make('effective_from')->jalali()->label('از تاریخ')->required(),
-            DatePicker::make('effective_until')->jalali()->label('تا تاریخ')->nullable()->afterOrEqual('effective_from'),
+            DatePicker::make('effective_from')->label('از تاریخ')->required(),
+            DatePicker::make('effective_until')->label('تا تاریخ')->nullable()->afterOrEqual('effective_from'),
         ]);
     }
 

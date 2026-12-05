@@ -70,12 +70,11 @@ class EmployeeResource extends Resource
             TextInput::make('account_password_confirmation')->label(__('employee-account.password_confirmation'))
                 ->password()->autocomplete('new-password')->required()->same('account_password')
                 ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('create_account')),
-            DatePicker::make('hired_on')->label('تاریخ استخدام'),
+            DatePicker::make('hired_on')->label(__('interface.hired_on')),
             Toggle::make('is_active')->label('فعال')->default(true),
             FormSection::make(__('employee-profile.title'))->description(__('employee-profile.description'))
                 ->columns(2)->collapsible()->columnSpanFull()->schema([
-                    DatePicker::make('birth_date')->label(__('employee-profile.birth_date'))->maxDate(today('Asia/Tehran'))
-                        ->when(app()->isLocale('fa'), fn (DatePicker $picker): DatePicker => $picker->jalali()),
+                    DatePicker::make('birth_date')->label(__('employee-profile.birth_date'))->maxDate(today('Asia/Tehran')),
                     self::privateIdentifier('national_id', 10),
                     self::profileSelect('gender')->live(),
                     self::profileSelect('marital_status'),

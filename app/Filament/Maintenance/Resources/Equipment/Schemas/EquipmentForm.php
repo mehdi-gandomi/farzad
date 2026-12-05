@@ -99,10 +99,10 @@ class EquipmentForm
                 Textarea::make('description')->label('توضیحات')->columnSpanFull(),
                 MaintenanceUpload::make('attachment_paths', 'عکس و فایل تجهیز', 'equipment'),
 
-                DatePicker::make('installation_date')->jalali()
-                    ->label('تاریخ نصب'),
-                DatePicker::make('warranty_expires_on')->jalali()
-                    ->label('تاریخ پایان گارانتی'),
+                DatePicker::make('installation_date')
+                    ->label(__('interface.installation_date')),
+                DatePicker::make('warranty_expires_on')
+                    ->label(__('interface.warranty_expires_on')),
             ]);
     }
 }

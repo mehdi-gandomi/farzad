@@ -101,7 +101,7 @@ class EquipmentMeterResource extends Resource
             ->schema([
                 TextInput::make('value')->label(__('meter.value'))->integer()
                     ->minValue(0)->maxValue(EquipmentMeter::MAX_VALUE)->required(),
-                DateTimePicker::make('observed_at')->jalali()->label(__('meter.observed_at'))
+                DateTimePicker::make('observed_at')->label(__('meter.observed_at'))
                     ->displayFormat('Y/m/d H:i')->timezone(JalaliCalendarRange::TIMEZONE)->seconds(false)
                     ->default(fn () => now())->maxDate(fn () => now())->required(),
             ])->action(function (EquipmentMeter $record, array $data, Action $action): void {

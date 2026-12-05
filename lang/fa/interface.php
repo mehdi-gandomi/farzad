@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'clear_date' => 'پاک کردن تاریخ',
+    'select_date' => 'انتخاب تاریخ',
+    'installation_date' => 'تاریخ نصب',
+    'warranty_expires_on' => 'تاریخ پایان گارانتی',
+    'hired_on' => 'تاریخ استخدام',
+
     'responsible_section' => 'بخش مسئول',
     'language' => 'زبان رابط',
     'apply' => 'اعمال',

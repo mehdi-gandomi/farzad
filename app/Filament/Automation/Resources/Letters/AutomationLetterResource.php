@@ -69,8 +69,7 @@ class AutomationLetterResource extends Resource
             Select::make('direction')->label(__('automation.direction'))->options(__('automation.directions'))->default('internal')->required(),
             Select::make('priority')->label(__('automation.priority'))->options(__('automation.priorities'))->default('normal')->required(),
             Select::make('confidentiality')->label(__('automation.confidentiality'))->options(__('automation.classifications'))->default('internal')->required(),
-            DatePicker::make('due_on')->label(__('automation.due_on'))
-                ->when(app()->isLocale('fa'), fn (DatePicker $picker): DatePicker => $picker->jalali()),
+            DatePicker::make('due_on')->label(__('automation.due_on')),
             TextInput::make('external_party')->label(__('automation.external_party'))->maxLength(255),
             TextInput::make('external_reference')->label(__('automation.external_reference'))->maxLength(100),
             Textarea::make('body')->label(__('automation.body'))->required()->maxLength(20000)->rows(8)->columnSpanFull(),

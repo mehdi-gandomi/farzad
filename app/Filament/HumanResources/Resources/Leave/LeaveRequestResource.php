@@ -56,10 +56,8 @@ class LeaveRequestResource extends Resource
     {
         return $schema->components([
             Select::make('kind')->label(__('leave.kind'))->options(__('leave.kinds'))->required()->columnSpanFull(),
-            DatePicker::make('starts_on')->label(__('leave.starts_on'))->required()
-                ->when(app()->isLocale('fa'), fn (DatePicker $picker): DatePicker => $picker->jalali()),
-            DatePicker::make('ends_on')->label(__('leave.ends_on'))->required()->afterOrEqual('starts_on')
-                ->when(app()->isLocale('fa'), fn (DatePicker $picker): DatePicker => $picker->jalali()),
+            DatePicker::make('starts_on')->label(__('leave.starts_on'))->required(),
+            DatePicker::make('ends_on')->label(__('leave.ends_on'))->required()->afterOrEqual('starts_on'),
             Textarea::make('reason')->label(__('leave.reason'))->maxLength(2000)->columnSpanFull(),
         ]);
     }

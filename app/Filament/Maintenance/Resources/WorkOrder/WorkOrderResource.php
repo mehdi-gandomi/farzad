@@ -126,7 +126,7 @@ class WorkOrderResource extends Resource
                 ))
                 ->searchable(),
 
-            DateTimePicker::make('planned_start')->jalali()->displayFormat('Y/m/d H:i')
+            DateTimePicker::make('planned_start')->displayFormat('Y/m/d H:i')
                 ->label('شروع برنامه‌ریزی‌شده'),
 
             Select::make('status')

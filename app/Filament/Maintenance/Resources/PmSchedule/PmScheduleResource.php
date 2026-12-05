@@ -149,7 +149,7 @@ class PmScheduleResource extends Resource
                 ->disabled(fn (?PmSchedule $record): bool => $record?->frequency_type === 'meter_based')
                 ->required(),
 
-            DateTimePicker::make('next_due_at')->jalali()->displayFormat('Y/m/d H:i')
+            DateTimePicker::make('next_due_at')->displayFormat('Y/m/d H:i')
                 ->label('سررسید بعدی')->seconds(false)->visible(fn (Get $get): bool => $get('frequency_type') !== 'meter_based')->required(),
 
             Toggle::make('is_active')

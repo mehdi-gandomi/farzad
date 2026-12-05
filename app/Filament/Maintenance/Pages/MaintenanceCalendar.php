@@ -81,7 +81,7 @@ class MaintenanceCalendar extends Page
                 ->schema([
                     Select::make('order')->label(__('maintenance_calendar.unscheduled_order'))->options(fn (): array => $this->dispatchOptions())
                         ->searchable()->required(),
-                    DateTimePicker::make('planned_start')->label(__('maintenance_calendar.start_time'))->jalali()
+                    DateTimePicker::make('planned_start')->label(__('maintenance_calendar.start_time'))
                         ->timezone(JalaliCalendarRange::TIMEZONE)->seconds(false)->required(),
                     Select::make('assigned_to')->label(__('maintenance_calendar.assignee'))->options(fn (): array => $this->assignees())
                         ->searchable(),

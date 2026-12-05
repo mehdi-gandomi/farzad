@@ -2,11 +2,14 @@
 
 namespace App\Filament\SharedForms;
 
+use App\Models\SharedFormVersion;
 use App\Services\SharedForms\SharedFormAccess;
 use App\Services\SharedForms\SharedFormWorkflow;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
@@ -55,31 +58,57 @@ abstract class SharedFormsPage extends Page
         $this->versionId = $form->latestVersion->id;
         $this->responseToken = (string) Str::uuid();
         $this->answers = [];
+        $this->cacheSchema('responseDates', null);
     }
 
     public function closeForm(): void
     {
         $this->resetErrorBag();
         $this->reset('selectedId', 'versionId', 'responseToken', 'answers');
+        $this->cacheSchema('responseDates', null);
     }
 
     public function submitForm(): void
     {
         abort_if($this->selectedId === null || $this->versionId === null || $this->responseToken === null, 404);
-        app(SharedFormWorkflow::class)->submit($this->selectedId, $this->versionId, $this->responseToken, $this->answers);
+        $answers = array_replace($this->answers, $this->getSchema('responseDates')->getState());
+        app(SharedFormWorkflow::class)->submit($this->selectedId, $this->versionId, $this->responseToken, $answers);
         $this->closeForm();
         $this->resetPage('responsesPage');
         Notification::make()->title(__('shared_forms.submitted'))->success()->send();
     }
 
+    public function responseDates(Schema $schema): Schema
+    {
+        $pickers = [];
+
+        foreach ($this->respondingVersion()?->definition['fields'] ?? [] as $index => $field) {
+            if ($field['type'] === 'date') {
+                $pickers[] = DatePicker::make('field_'.$index)
+                    ->label($field['label'])
+                    ->required($field['required']);
+            }
+        }
+
+        return $schema->statePath('answers')->components($pickers);
+    }
+
+    protected function respondingVersion(): ?SharedFormVersion
+    {
+        $selected = $this->selectedId === null
+            ? null
+            : app(SharedFormWorkflow::class)->available()->find($this->selectedId);
+
+        return $selected?->latestVersion?->id === $this->versionId ? $selected?->latestVersion : null;
+    }
+
     protected function getViewData(): array
     {
         $workflow = app(SharedFormWorkflow::class);
-        $selected = $this->selectedId === null ? null : $workflow->available()->find($this->selectedId);
 
         return [
             'forms' => $workflow->available()->latest('id')->paginate(15, pageName: 'availablePage'),
-            'selectedVersion' => $selected?->latestVersion?->id === $this->versionId ? $selected?->latestVersion : null,
+            'selectedVersion' => $this->respondingVersion(),
             'responses' => $workflow->ownSubmissions()->latest('id')->paginate(10, pageName: 'responsesPage'),
         ];
     }
