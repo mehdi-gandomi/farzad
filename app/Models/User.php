@@ -21,12 +21,23 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'username', 'email', 'password'])]
+#[Fillable(['name', 'username', 'email', 'password', 'login_enabled'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasTenants
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
+
+    protected $attributes = ['login_enabled' => true];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $user): void {
+            if ($user->isDirty('login_enabled') && ! $user->login_enabled) {
+                $user->setRememberToken(null);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -38,11 +49,16 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'login_enabled' => 'boolean',
         ];
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
+        if (! $this->login_enabled) {
+            return false;
+        }
+
         return $panel->getTenantModel() === Factory::class
             ? $this->accessibleFactories($panel)->exists()
             : $this->hasRole('super_admin');
@@ -171,6 +187,6 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
 
     public function canBeImpersonated(): bool
     {
-        return ! $this->hasRole('super_admin');
+        return $this->login_enabled && ! $this->hasRole('super_admin');
     }
 }

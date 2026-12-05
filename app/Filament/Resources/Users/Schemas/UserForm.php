@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\Factory;
+use App\Models\User;
 use App\Services\Automation\AutomationAccess;
 use Closure;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -53,6 +56,11 @@ class UserForm
                                         ->required()
                                         ->unique(ignoreRecord: true)
                                         ->maxLength(255),
+                                    Checkbox::make('login_enabled')
+                                        ->label(__('user_login.enabled'))
+                                        ->helperText(__('user_login.help'))
+                                        ->default(true)
+                                        ->disabled(fn (?User $record): bool => $record !== null && $record->is(Filament::auth()->user())),
                                     TextInput::make('password')
                                         ->label(__('Password'))
                                         ->password()
