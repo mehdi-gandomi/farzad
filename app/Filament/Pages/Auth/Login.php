@@ -6,13 +6,25 @@ use App\Models\User;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
 class Login extends BaseLogin
 {
+    #[Unexposed]
+    public function mount(): void
+    {
+        parent::mount();
+
+        if (session()->pull('initial_password_changed')) {
+            Notification::make()->success()->title(__('initial-password.changed'))->send();
+        }
+    }
+
     protected function isUserAllowedToAccessPanel(Authenticatable $user): bool
     {
         if ($user instanceof User && Filament::getCurrentPanel()?->getId() === 'admin') {

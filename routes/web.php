@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActiveFactoryController;
 use App\Http\Controllers\Cmms\MobileAssetScannerController;
+use App\Http\Controllers\InitialPasswordController;
 use App\Http\Controllers\PanelSwitchController;
 use App\Http\Middleware\ApplyInterfaceLocale;
 use Illuminate\Http\Request;
@@ -18,6 +19,12 @@ Route::post('/interface-language', function (Request $request) {
 
     return back();
 })->name('interface.locale');
+
+Route::get('/account/initial-password', [InitialPasswordController::class, 'edit'])
+    ->middleware('auth')->name('initial-password.edit');
+
+Route::post('/account/initial-password', [InitialPasswordController::class, 'update'])
+    ->middleware(['auth', 'throttle:10,1'])->name('initial-password.update');
 
 Route::get('/panel-switch', PanelSwitchController::class)
     ->middleware('auth')

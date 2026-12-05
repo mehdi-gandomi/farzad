@@ -28,7 +28,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
-    protected $attributes = ['login_enabled' => true];
+    protected $attributes = ['login_enabled' => true, 'uses_temporary_password' => false];
 
     protected static function booted(): void
     {
@@ -50,6 +50,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'login_enabled' => 'boolean',
+            'uses_temporary_password' => 'boolean',
         ];
     }
 

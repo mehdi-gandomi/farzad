@@ -16,10 +16,23 @@ class PanelLoginResponse implements LoginResponseContract
         abort_unless($user instanceof User, 403);
 
         session()->forget('url.intended');
+        $destination = $this->destination($user);
+
+        if ($user->uses_temporary_password) {
+            session()->put('initial_password_continue', $destination);
+
+            return redirect()->route('initial-password.edit');
+        }
+
+        return redirect()->to($destination);
+    }
+
+    private function destination(User $user): string
+    {
         $currentPanel = Filament::getCurrentPanel();
 
         if ($currentPanel?->getId() === 'admin' && $user->hasRole('super_admin')) {
-            return redirect()->to($currentPanel->getUrl());
+            return $currentPanel->getUrl();
         }
 
         $panel = $currentPanel?->hasTenancy()
@@ -29,9 +42,9 @@ class PanelLoginResponse implements LoginResponseContract
         abort_unless($panel && $user->canAccessPanel($panel), 403);
 
         if ($factory = $user->getDefaultTenant($panel)) {
-            return redirect()->to($panel->getUrl($factory));
+            return $panel->getUrl($factory);
         }
 
-        return redirect()->route('panel-switch');
+        return route('panel-switch');
     }
 }
