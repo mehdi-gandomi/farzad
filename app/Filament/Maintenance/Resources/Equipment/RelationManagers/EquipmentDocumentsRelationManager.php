@@ -15,13 +15,17 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class EquipmentDocumentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'documents';
 
-    protected static ?string $title = 'آرشیو فنی';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('maintenance_records.archive');
+    }
 
     public function form(Schema $schema): Schema
     {
@@ -30,11 +34,11 @@ class EquipmentDocumentsRelationManager extends RelationManager
             'operator_cleaning_sop', 'operator_lubrication_sop', 'operator_inspection_sop', 'maintenance_sop', 'other'];
 
         return $schema->components([
-            Select::make('document_type')->label('نوع مدرک')->required()
+            Select::make('document_type')->label(__('maintenance_records.document_type'))->required()
                 ->options(array_combine($types, array_map(EquipmentDocument::documentTypeLabel(...), $types)))
                 ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->where('equipment_id', $this->getOwnerRecord()->getKey())),
-            TextInput::make('title')->label('عنوان')->required()->maxLength(255),
-            FileUpload::make('path')->label('فایل')->disk('local')->visibility('private')
+            TextInput::make('title')->label(__('maintenance_records.title'))->required()->maxLength(255),
+            FileUpload::make('path')->label(__('maintenance_records.file'))->disk('local')->visibility('private')
                 ->directory($this->documentDirectory())->preventFilePathTampering()
                 ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->maxSize(20480)->required(),
         ]);
@@ -48,11 +52,21 @@ class EquipmentDocumentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modelLabel(__('maintenance_records.document'))
+            ->pluralModelLabel(__('maintenance_records.documents'))
+            ->emptyStateHeading(fn (): string => filled($this->getTableSearch())
+                ? __('maintenance_records.no_document_matches')
+                : __('maintenance_records.no_documents'))
+            ->emptyStateDescription(fn (Table $table): ?string => blank($this->getTableSearch())
+                && ! $table->isReadOnly()
+                && EquipmentResource::canEdit($this->getOwnerRecord())
+                    ? __('maintenance_records.add_first_document')
+                    : null)
             ->columns([
-                TextColumn::make('title')->label('عنوان')->searchable(),
-                TextColumn::make('document_type')->label('نوع')->formatStateUsing(EquipmentDocument::documentTypeLabel(...)),
-                TextColumn::make('uploader.name')->label('بارگذاری‌کننده')->placeholder('—'),
-                TextColumn::make('created_at')->label('تاریخ بارگذاری')->jalaliDateTime('Y/m/d H:i')->sortable(),
+                TextColumn::make('title')->label(__('maintenance_records.title'))->searchable(),
+                TextColumn::make('document_type')->label(__('maintenance_records.document_type'))->formatStateUsing(EquipmentDocument::documentTypeLabel(...)),
+                TextColumn::make('uploader.name')->label(__('maintenance_records.uploaded_by'))->placeholder('—'),
+                TextColumn::make('created_at')->label(__('maintenance_records.uploaded_at'))->jalaliDateTime('Y/m/d H:i')->sortable(),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -61,7 +75,7 @@ class EquipmentDocumentsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()->authorize(fn (): bool => EquipmentResource::canEdit($this->getOwnerRecord())),
-                Action::make('download')->label('دریافت فایل')
+                Action::make('download')->label(__('maintenance_records.download'))
                     ->authorize(fn (EquipmentDocument $record): bool => EquipmentResource::canView($this->getOwnerRecord())
                         && $record->path !== null && dirname($record->path) === $this->documentDirectory())
                     ->action(fn (EquipmentDocument $record) => Storage::disk('local')->download($record->path)),

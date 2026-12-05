@@ -26,10 +26,14 @@ class ReadingsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('value')->label(__('meter.value')),
-            TextColumn::make('observed_at')->label(__('meter.observed_at'))->jalaliDateTime('Y/m/d H:i', timezone: JalaliCalendarRange::TIMEZONE)->sortable(),
-            TextColumn::make('recorder.name')->label(__('meter.reader'))->placeholder('—'),
-        ])->defaultSort('observed_at', 'desc');
+        return $table
+            ->modelLabel(__('maintenance_records.meter_reading'))
+            ->pluralModelLabel(__('maintenance_records.meter_readings'))
+            ->emptyStateHeading(__('maintenance_records.no_meter_readings'))
+            ->columns([
+                TextColumn::make('value')->label(__('meter.value')),
+                TextColumn::make('observed_at')->label(__('meter.observed_at'))->jalaliDateTime('Y/m/d H:i', timezone: JalaliCalendarRange::TIMEZONE)->sortable(),
+                TextColumn::make('recorder.name')->label(__('meter.reader'))->placeholder('—'),
+            ])->defaultSort('observed_at', 'desc');
     }
 }

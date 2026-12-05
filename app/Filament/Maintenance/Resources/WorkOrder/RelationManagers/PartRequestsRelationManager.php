@@ -16,6 +16,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +25,10 @@ class PartRequestsRelationManager extends RelationManager
 {
     protected static string $relationship = 'partRequests';
 
-    protected static ?string $title = 'درخواست‌های قطعه';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('maintenance_records.part_requests');
+    }
 
     public function table(Table $table): Table
     {
@@ -32,6 +36,9 @@ class PartRequestsRelationManager extends RelationManager
         $order = $this->getOwnerRecord();
 
         return $table
+            ->modelLabel(__('maintenance_records.part_request'))
+            ->pluralModelLabel(__('maintenance_records.part_requests'))
+            ->emptyStateHeading(__('maintenance_records.no_part_requests'))
             ->columns([
                 TextColumn::make('part_name')->label('قطعه'),
                 TextColumn::make('part_code')->label('کد درخواستی')->placeholder('—'),

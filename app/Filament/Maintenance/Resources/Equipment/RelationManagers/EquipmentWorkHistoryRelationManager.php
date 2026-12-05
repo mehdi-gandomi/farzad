@@ -27,6 +27,9 @@ class EquipmentWorkHistoryRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modelLabel(__('maintenance_records.work_request'))
+            ->pluralModelLabel(__('maintenance_records.work_requests'))
+            ->emptyStateHeading(__('maintenance_records.no_work_history'))
             ->modifyQueryUsing(fn (Builder $query) => $query->where('factory_id', $this->getOwnerRecord()->factory_id))
             ->defaultSort('created_at', 'desc')
             ->columns([
