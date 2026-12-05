@@ -183,7 +183,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
 
     public function canImpersonate(): bool
     {
-        return $this->hasRole('super_admin');
+        return $this->login_enabled && $this->hasRole('super_admin');
     }
 
     public function canBeImpersonated(): bool

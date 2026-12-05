@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Resources\Users\Actions\AdminImpersonate;
 use App\Filament\Resources\Users\UserResource;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\EditRecord;
-use STS\FilamentImpersonate\Actions\Impersonate;
 
 class EditUser extends EditRecord
 {
@@ -24,9 +24,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Impersonate::make()
-                ->record($this->getRecord())
-                ->redirectTo(fn (): string => route('panel-switch')),
+            AdminImpersonate::make()->record($this->getRecord()),
             DeleteAction::make(),
         ];
     }
