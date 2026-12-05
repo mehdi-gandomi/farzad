@@ -33,13 +33,50 @@ class Equipment extends Model
         return ['attachment_paths' => 'array', 'warranty_expires_on' => 'date'];
     }
 
-    public const array FACTORY_CODES = ['tile' => '01', 'glaze' => '02', 'nylon' => '03', 'paper-carton' => '04'];
+    public const array FACTORY_CODES = ['tile' => '01', 'glaze' => '02', 'nylon' => '03', 'paper-carton' => '04', 'farzad-tile-demo' => '99'];
+
+    public const string CODE_PATTERN = '/^[0-9]{2}[A-Z]{2}(?:0[1-9]|[1-9][0-9])(?:0[1-9]|[1-8][0-9]|90)$/D';
 
     public static function unitCode(?string $code): ?string
     {
+        if (preg_match('/^DEMO-LINE-([1-9])$/D', $code ?? '', $matches)) {
+            return '0'.$matches[1];
+        }
+
         return preg_match('/^(?:DEMO-LINE-)?(0[1-9]|[1-9][0-9])$/D', $code ?? '', $matches)
             ? $matches[1]
             : null;
+    }
+
+    public static function suggestedCode(?Factory $factory, mixed $type, mixed $sectionId): ?string
+    {
+        $prefix = static::codingPrefix($factory, $type, $sectionId);
+
+        return $prefix === null ? null : static::availableCode($prefix);
+    }
+
+    private static function codingPrefix(?Factory $factory, mixed $type, mixed $sectionId): ?string
+    {
+        $factoryCode = static::FACTORY_CODES[$factory?->slug] ?? null;
+
+        if ($factoryCode === null || ! is_string($type) || ! preg_match('/^[A-Z]{2}$/D', $type)
+            || ! (is_int($sectionId) || (is_string($sectionId) && ctype_digit($sectionId)))
+            || ! DB::table('equipment_type_codes')->where('code', $type)->exists()) {
+            return null;
+        }
+
+        $section = Section::query()->where('factory_id', $factory->id)->find($sectionId);
+        $unit = static::unitCode($section?->code);
+
+        return $unit === null ? null : $factoryCode.$type.$unit;
+    }
+
+    private static function availableCode(string $prefix): ?string
+    {
+        $used = static::query()->where('code', 'like', $prefix.'%')->pluck('code')->all();
+        $available = array_diff(array_map(fn (int $number): string => sprintf('%s%02d', $prefix, $number), range(1, 90)), $used);
+
+        return $available === [] ? null : $available[array_rand($available)];
     }
 
     public static function createWithCode(array $data): self
@@ -50,32 +87,42 @@ class Equipment extends Model
 
         return DB::transaction(function () use ($data, $type, $sectionId): self {
             $factory = Factory::query()->lockForUpdate()->findOrFail($data['factory_id']);
+            $code = $data['code'] ?? null;
+            $prefix = null;
 
             if ($type !== null || $sectionId !== null) {
-                $section = Section::query()->where('factory_id', $factory->id)->find($sectionId);
-                $unit = self::unitCode($section?->code);
-                $factoryCode = self::FACTORY_CODES[$factory->slug] ?? null;
+                $prefix = static::codingPrefix($factory, $type, $sectionId);
 
-                if ($factoryCode === null || $unit === null || ! is_string($type)
-                    || ! preg_match('/^[A-Z]{2}$/D', $type)
-                    || ! DB::table('equipment_type_codes')->where('code', $type)->exists()) {
+                if ($prefix === null) {
                     throw ValidationException::withMessages([
-                        'data.coding_section' => 'برای ساخت کد، نوع معتبر و واحد کددار همین کارخانه را انتخاب کنید.',
+                        'data.coding_section' => __('equipment-coding.invalid_unit'),
                     ]);
                 }
 
-                $prefix = $factoryCode.$type.$unit;
-                $used = self::query()->where('code', 'like', $prefix.'%')->pluck('code')->all();
-                $available = array_diff(array_map(fn (int $number): string => sprintf('%s%02d', $prefix, $number), range(1, 90)), $used);
+                if (blank($code)) {
+                    $code = static::availableCode($prefix);
 
-                if ($available === []) {
-                    throw ValidationException::withMessages([
-                        'data.coding_section' => 'هر ۹۰ شماره این ترکیب کارخانه، نوع و واحد استفاده شده است.',
-                    ]);
+                    if ($code === null) {
+                        throw ValidationException::withMessages(['data.code' => __('equipment-coding.exhausted')]);
+                    }
                 }
-
-                $data['code'] = $available[array_rand($available)];
             }
+
+            if (filled($code)) {
+                if (! is_string($code) || ! preg_match(static::CODE_PATTERN, $code)) {
+                    throw ValidationException::withMessages(['data.code' => __('equipment-coding.format')]);
+                }
+
+                if ($prefix !== null && ! str_starts_with($code, $prefix)) {
+                    throw ValidationException::withMessages(['data.code' => __('equipment-coding.prefix')]);
+                }
+
+                if (static::query()->where('code', $code)->exists()) {
+                    throw ValidationException::withMessages(['data.code' => __('equipment-coding.taken')]);
+                }
+            }
+
+            $data['code'] = filled($code) ? $code : null;
 
             return $factory->equipment()->create($data);
         }, attempts: 3);

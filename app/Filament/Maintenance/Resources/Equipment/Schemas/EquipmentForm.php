@@ -16,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 
@@ -32,16 +33,17 @@ class EquipmentForm
                     ->maxLength(255),
 
                 Select::make('coding_type')
-                    ->label('نوع دستگاه برای کدگذاری')
+                    ->label(__('equipment-coding.type'))
                     ->options(fn (): array => DB::table('equipment_type_codes')->orderBy('name_fa')
                         ->get()->mapWithKeys(fn (object $type): array => [$type->code => ($type->name_fa ?? $type->name).' — '.$type->code])->all())
                     ->required(fn (Get $get): bool => filled($get('coding_section')))
                     ->visible(fn (string $operation): bool => $operation !== 'edit')
                     ->searchable()
-                    ->live(),
+                    ->live()
+                    ->afterStateUpdated(self::suggestCode(...)),
 
                 Select::make('coding_section')
-                    ->label('واحد مربوطه برای کدگذاری')
+                    ->label(__('equipment-coding.unit'))
                     ->options(fn (): array => Section::query()->where('factory_id', Filament::getTenant()?->id)
                         ->orderBy('name')->get()
                         ->filter(fn (Section $section): bool => Equipment::unitCode($section->code) !== null)
@@ -49,33 +51,24 @@ class EquipmentForm
                         ->all())
                     ->required(fn (Get $get): bool => filled($get('coding_type')))
                     ->visible(fn (string $operation): bool => $operation !== 'edit')
-                    ->helperText('واحد باید کد دورقمی بین ۰۱ تا ۹۹ داشته باشد.')
+                    ->helperText(__('equipment-coding.unit_hint'))
                     ->searchable()
-                    ->live(),
+                    ->live()
+                    ->afterStateUpdated(self::suggestCode(...)),
 
                 TextInput::make('code')
-                    ->label('کد دستگاه (۸ کاراکتر)')
-                    ->visible(fn (Get $get): bool => blank($get('coding_type')) && blank($get('coding_section')))
-                    ->unique(ignoreRecord: true)
-                    ->maxLength(8)
-                    ->minLength(8)
-                    ->placeholder('مثال: 01BM0301')
-                    ->helperText('ساختار: کد کارخانه (2) + نوع دستگاه (2) + واحد (2) + شماره (2)'),
-
-                TextInput::make('generated_code')
-                    ->label('کد خودکار دستگاه')
+                    ->label(__('equipment-coding.code'))
                     ->extraInputAttributes(['dir' => 'ltr'])
-                    ->visible(fn (Get $get): bool => filled($get('coding_type')) || filled($get('coding_section')))
-                    ->disabled()
-                    ->dehydrated(false)
-                    ->placeholder(function (Get $get): string {
-                        $factory = Filament::getTenant();
-                        $unit = Section::query()->where('factory_id', $factory?->id)->find($get('coding_section'));
-
-                        return (Equipment::FACTORY_CODES[$factory?->slug] ?? '••')
-                            .($get('coding_type') ?? '••').(Equipment::unitCode($unit?->code) ?? '••').'••';
-                    })
-                    ->helperText('دو رقم آخر هنگام ثبت از شماره‌های آزاد ۰۱ تا ۹۰ به‌صورت تصادفی انتخاب می‌شود.'),
+                    ->unique(ignoreRecord: true)
+                    ->rule('regex:'.Equipment::CODE_PATTERN, fn (?Equipment $record, mixed $state): bool => $record === null || $record->code !== $state)
+                    ->validationMessages([
+                        'regex' => __('equipment-coding.format'),
+                        'unique' => __('equipment-coding.taken'),
+                    ])
+                    ->placeholder('01BM0301')
+                    ->helperText(fn (Get $get): string => filled($get('coding_type')) && filled($get('coding_section'))
+                        ? __('equipment-coding.suggested_hint')
+                        : __('equipment-coding.manual_hint')),
 
                 QuickAddSelect::make('equipment_family_id')->createFromResource(EquipmentFamilyResource::class)
                     ->label('خانواده تجهیز')
@@ -104,5 +97,15 @@ class EquipmentForm
                 DatePicker::make('warranty_expires_on')
                     ->label(__('interface.warranty_expires_on')),
             ]);
+    }
+
+    private static function suggestCode(Get $get, Set $set): void
+    {
+        $type = $get('coding_type');
+        $sectionId = $get('coding_section');
+
+        if (filled($type) && filled($sectionId)) {
+            $set('code', Equipment::suggestedCode(Filament::getTenant(), $type, $sectionId));
+        }
     }
 }

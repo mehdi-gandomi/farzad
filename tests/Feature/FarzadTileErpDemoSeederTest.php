@@ -11,6 +11,7 @@ use App\Models\LeaveRequest;
 use App\Models\PartRequest;
 use App\Models\PermitToWork;
 use App\Models\PmSchedule;
+use App\Models\Section;
 use App\Models\SparePart;
 use App\Models\User;
 use App\Models\WorkOrderCloseout;
@@ -74,8 +75,16 @@ test('the Persian ceramic demo is isolated, readable in panels and safe to rerun
     expect($order->refresh()->status)->toBe('completed')
         ->and($order->work_description)->toContain('بازرسی رولر خروجی');
 
+    $units = Section::query()->where('factory_id', $demo->id);
+    expect((clone $units)->whereBetween('code', ['11', '17'])->count())->toBe(7);
+    (clone $units)->where('code', '11')->sole()->update(['name' => 'نام سفارشی واحد']);
+    (clone $units)->where('code', '17')->sole()->delete();
+
     $this->artisan('db:seed', ['--class' => FarzadTileErpDemoSeeder::class])->assertSuccessful();
-    expect($demo->equipment()->count())->toBe(8)
+    expect((clone $units)->where('code', '11')->sole()->name)->toBe('نام سفارشی واحد')
+        ->and((clone $units)->where('code', '17')->sole()->name)->toBe('تأسیسات و هوای فشرده')
+        ->and(Section::where('factory_id', $real->id)->whereBetween('code', ['11', '17'])->exists())->toBeFalse()
+        ->and($demo->equipment()->count())->toBe(8)
         ->and($order->refresh()->status)->toBe('completed')
         ->and($press->movements()->count())->toBe(1)
         ->and(DB::table('equipment')->where('factory_id', $real->id)->sole()->id)->toBe($existing->id);

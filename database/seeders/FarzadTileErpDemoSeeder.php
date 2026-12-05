@@ -45,8 +45,10 @@ class FarzadTileErpDemoSeeder extends Seeder
 
         DB::transaction(function () use ($password): void {
             $factory = Factory::firstOrCreate(['slug' => self::SLUG], ['name' => 'کارخانه کاشی فرزاد (آزمایشی)']);
+            $this->codingUnits($factory);
+
             if (! $factory->wasRecentlyCreated) {
-                $this->command?->info('کارخانهٔ آزمایشی از قبل وجود دارد؛ داده‌ای تغییر نکرد.');
+                $this->command?->info('واحدهای کددار آزمایشی بررسی شدند؛ داده‌های قبلی بازنویسی نشدند.');
 
                 return;
             }
@@ -60,6 +62,21 @@ class FarzadTileErpDemoSeeder extends Seeder
         });
 
         $this->command?->info('داده‌های فارسی کاشی فرزاد فقط در کارخانهٔ آزمایشی آماده‌اند.');
+    }
+
+    private function codingUnits(Factory $factory): void
+    {
+        foreach ([
+            '11' => 'آماده‌سازی بدنه',
+            '12' => 'گرانول‌سازی',
+            '13' => 'سالن پرس',
+            '14' => 'لعاب و چاپ',
+            '15' => 'سالن پخت',
+            '16' => 'سورت و بسته‌بندی',
+            '17' => 'تأسیسات و هوای فشرده',
+        ] as $code => $name) {
+            Section::firstOrCreate(['factory_id' => $factory->id, 'code' => (string) $code], ['name' => $name]);
+        }
     }
 
     private function staff(Factory $factory, string $password, CarbonImmutable $now): array
