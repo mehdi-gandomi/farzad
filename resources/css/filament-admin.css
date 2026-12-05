@@ -129,6 +129,52 @@
     margin-inline-start: auto !important;
 }
 
+/* Both switchers use one accessible trigger at every viewport. */
+.farzad-switch-trigger {
+    white-space: nowrap;
+}
+
+.farzad-panel-switch-trigger.fi-btn {
+    border: 1px solid var(--frz-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--frz-primary);
+}
+
+@media (width < 640px) {
+    .fi-topbar {
+        padding-inline: 0.5rem;
+    }
+
+    .fi-topbar-end {
+        min-width: 0;
+        gap: 0.375rem;
+    }
+
+    .fi-topbar .fi-topbar-open-sidebar-btn,
+    .fi-topbar .fi-topbar-close-sidebar-btn {
+        margin-inline-end: 0.5rem !important;
+    }
+
+    .farzad-factory-switch,
+    .farzad-panel-switch {
+        flex: 0 0 auto;
+    }
+
+    .farzad-switch-trigger.fi-btn {
+        display: inline-flex;
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .farzad-switch-label {
+        display: none;
+    }
+}
+
 .fi-dropdown-panel {
     z-index: 60 !important;
     border-radius: 12px !important;

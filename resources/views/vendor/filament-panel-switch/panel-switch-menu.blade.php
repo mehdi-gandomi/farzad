@@ -13,14 +13,15 @@
         <x-slot name="trigger">
             <button
                 type="button"
-                class="fi-btn fi-size-sm"
-                style="display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:10px;color:#ec344e;background:transparent;border:1px solid #e5dfd5;cursor:pointer;"
+                class="fi-btn fi-size-sm farzad-switch-trigger farzad-panel-switch-trigger"
+                aria-label="{{ __('Panel selection') }}"
                 title="{{ __('Panel selection') }}"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
                     <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                 </svg>
+                <span class="farzad-switch-label">{{ __('Panel selection') }}</span>
             </button>
         </x-slot>
 

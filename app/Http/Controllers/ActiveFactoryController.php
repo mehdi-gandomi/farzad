@@ -21,6 +21,7 @@ class ActiveFactoryController extends Controller
         abort_unless($user instanceof User && $user->canAccessPanel(Filament::getPanel('admin')), 403);
 
         $user->rememberFactory($factory);
+        $request->session()->put('admin_overview.prefer_factory.'.$user->getAuthIdentifier(), true);
 
         return redirect()->route('filament.admin.pages.dashboard');
     }

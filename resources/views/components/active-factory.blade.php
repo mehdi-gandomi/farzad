@@ -1,13 +1,14 @@
-<div>
+<div class="farzad-factory-switch">
     <x-filament::dropdown teleport placement="bottom-start">
         <x-slot name="trigger">
             <x-filament::button
+                class="farzad-switch-trigger"
                 color="gray"
                 size="sm"
                 icon="heroicon-o-building-office-2"
                 aria-label="{{ __('Active factory') }}: {{ $factory->name }}"
             >
-                {{ $factory->name }}
+                <span class="farzad-switch-label">{{ $factory->name }}</span>
             </x-filament::button>
         </x-slot>
 
